@@ -1,0 +1,239 @@
+
+<div class="register-page">
+  <div class="register-card">
+
+    <a routerLink="/dashboard" class="brand-name">
+      THE EMPORIUM
+    </a>
+
+    <p class="subtitle">CREATE YOUR ACCOUNT</p>
+
+    <div class="step-indicator">
+      <div [class.active]="currentStep === 1" [class.completed]="currentStep > 1">
+        <span>1</span>
+        <small>Personal Details</small>
+      </div>
+
+      <div class="step-line" [class.completed]="currentStep > 1"></div>
+
+      <div [class.active]="currentStep === 2">
+        <span>2</span>
+        <small>Address Details</small>
+      </div>
+    </div>
+
+    <!-- STEP 1: PERSONAL DETAILS -->
+
+    <div *ngIf="currentStep === 1">
+
+      <h2>Create Account</h2>
+      <p class="description">
+        Enter your personal details to get started.
+      </p>
+
+      <form #stepOneForm="ngForm">
+
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            [(ngModel)]="name"
+            placeholder="Enter your full name"
+            required
+            minlength="2"
+            autocomplete="name"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            [(ngModel)]="email"
+            placeholder="Enter your email"
+            required
+            email
+            autocomplete="email"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="phoneNumber">Phone Number</label>
+          <input
+            type="tel"
+            id="phoneNumber"
+            name="phoneNumber"
+            [(ngModel)]="phoneNumber"
+            placeholder="Enter 10-digit mobile number"
+            required
+            pattern="[6-9][0-9]{9}"
+            maxlength="10"
+            inputmode="numeric"
+            autocomplete="tel"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            [(ngModel)]="password"
+            placeholder="Create a password"
+            required
+            minlength="6"
+            autocomplete="new-password"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirm Password</label>
+          <input
+            type="password"
+            id="confirmPassword"
+            name="confirmPassword"
+            [(ngModel)]="confirmPassword"
+            placeholder="Confirm your password"
+            required
+            autocomplete="new-password"
+          />
+        </div>
+
+        <p class="error-message" *ngIf="errorMessage">
+          {{ errorMessage }}
+        </p>
+
+        <button
+          type="button"
+          class="register-button"
+          [disabled]="!stepOneForm.valid"
+          (click)="goToAddress(stepOneForm)"
+        >
+          NEXT →
+        </button>
+
+      </form>
+    </div>
+
+    <!-- STEP 2: ADDRESS DETAILS -->
+
+    <div *ngIf="currentStep === 2">
+
+      <h2>Your Address</h2>
+      <p class="description">
+        Enter your delivery address.
+      </p>
+
+      <form #stepTwoForm="ngForm" (ngSubmit)="onRegister()">
+
+        <div class="form-group">
+          <label for="house">House / Flat / Building</label>
+          <input
+            type="text"
+            id="house"
+            name="house"
+            [(ngModel)]="house"
+            placeholder="House number, flat or building"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="area">Street / Area / Locality</label>
+          <input
+            type="text"
+            id="area"
+            name="area"
+            [(ngModel)]="area"
+            placeholder="Enter street or locality"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="city">City</label>
+          <input
+            type="text"
+            id="city"
+            name="city"
+            [(ngModel)]="city"
+            placeholder="Enter city"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="state">State</label>
+          <input
+            type="text"
+            id="state"
+            name="state"
+            [(ngModel)]="state"
+            placeholder="Enter state"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="pincode">PIN Code</label>
+          <input
+            type="text"
+            id="pincode"
+            name="pincode"
+            [(ngModel)]="pincode"
+            placeholder="6-digit PIN code"
+            required
+            pattern="[0-9]{6}"
+            maxlength="6"
+            inputmode="numeric"
+          />
+        </div>
+
+        <p class="error-message" *ngIf="errorMessage">
+          {{ errorMessage }}
+        </p>
+
+        <p class="success-message" *ngIf="successMessage">
+          {{ successMessage }}
+        </p>
+
+        <div class="button-row">
+
+          <button
+            type="button"
+            class="back-button"
+            (click)="goBack()"
+            [disabled]="isLoading"
+          >
+            ← BACK
+          </button>
+
+          <button
+            type="submit"
+            class="register-button"
+            [disabled]="!stepTwoForm.valid || isLoading"
+          >
+            {{ isLoading ? 'Creating Account...' : 'REGISTER' }}
+          </button>
+
+        </div>
+
+      </form>
+    </div>
+
+    <div class="login-link">
+      Already have an account?
+      <a routerLink="/login">Sign In</a>
+    </div>
+
+    <a routerLink="/dashboard" class="back-link">
+      ← Back to Home
+    </a>
+
+  </div>
+</div>

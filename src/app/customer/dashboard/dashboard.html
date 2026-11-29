@@ -1,0 +1,477 @@
+<div class="emporium-home">
+
+  <!-- Announcement -->
+  <div class="announcement-bar">
+    Welcome to THE EMPORIUM — A World of Creativity
+  </div>
+
+  <!-- Sidebar Toggle -->
+  <input
+  type="checkbox"
+  id="store-nav-toggle"
+  class="nav-toggle"
+  name="storeNavigation"
+  [(ngModel)]="isSidebarOpen"
+/>
+
+  <!-- Floating Glass Navbar -->
+  <header class="floating-topbar">
+
+    <label for="store-nav-toggle" class="menu-toggle" aria-label="Toggle navigation">
+      <span></span>
+      <span></span>
+      <span></span>
+    </label>
+
+    <a href="#home" class="floating-brand">
+      <strong>THE EMPORIUM</strong>
+      <small>A WORLD OF CREATIVITY</small>
+    </a>
+
+    <div class="header-actions">
+
+      <!-- Account Menu -->
+      <div class="account-menu">
+        <button
+  type="button"
+  class="header-link account-trigger"
+  (click)="toggleAccountMenu()"
+>
+  <span>{{ isLoggedIn ? (customerName || 'My Account') : 'Account' }}</span>
+  <span class="dropdown-arrow">
+    {{ isAccountMenuOpen ? '▲' : '▼' }}
+  </span>
+</button>
+
+        <div class="account-dropdown" *ngIf="isAccountMenuOpen">
+
+          <ng-container *ngIf="!isLoggedIn">
+            <a routerLink="/login" (click)="closeAccountMenu()">Sign In</a>
+            <a routerLink="/register" (click)="closeAccountMenu()">Create Account</a>
+          </ng-container>
+
+          <ng-container *ngIf="isLoggedIn">
+            <div class="dropdown-user-info">
+              <strong>{{ customerName || 'Customer' }}</strong>
+              <small>{{ currentUser?.email }}</small>
+            </div>
+
+            <div class="dropdown-divider"></div>
+
+            <a routerLink="/profile" (click)="closeAccountMenu()">My Profile</a>
+            <a routerLink="/orders" (click)="closeAccountMenu()">My Orders</a>
+            <a routerLink="/addresses" (click)="closeAccountMenu()">My Addresses</a>
+            <a routerLink="/settings" (click)="closeAccountMenu()">Account Settings</a>
+
+            <div class="dropdown-divider"></div>
+
+            <button type="button" class="logout-button" (click)="logout()">
+              Sign Out
+            </button>
+          </ng-container>
+
+        </div>
+      </div>
+
+      <a href="#" class="header-link cart-link">Cart (0)</a>
+
+    </div>
+  </header>
+
+  <!-- Store Layout -->
+  <div class="store-layout">
+
+    <!-- Side Navigation -->
+    <aside class="side-navigation">
+
+      <div class="side-nav-heading">EXPLORE STORE</div>
+
+      <nav class="side-nav-links">
+
+  <a href="#home"
+     class="side-nav-link"
+     [class.active]="activeSection === 'home'"
+     (click)="setActiveSection('home')">
+    <span class="side-nav-icon">⌂</span>
+    <span>Home</span>
+  </a>
+
+  <a href="#collections"
+     class="side-nav-link"
+     [class.active]="activeSection === 'collections'"
+     (click)="setActiveSection('collections')">
+    <span class="side-nav-icon">✦</span>
+    <span>Collections</span>
+  </a>
+
+  <a href="#sr-makes-fluff"
+     class="side-nav-link"
+     [class.active]="activeSection === 'sr-makes-fluff'"
+     (click)="setActiveSection('sr-makes-fluff')">
+    <span class="side-nav-icon">❋</span>
+    <span>SR Make-Fluff</span>
+  </a>
+
+  <a href="#noor-gallery"
+     class="side-nav-link"
+     [class.active]="activeSection === 'noor-gallery'"
+     (click)="setActiveSection('noor-gallery')">
+    <span class="side-nav-icon">❀</span>
+    <span>Noor Gallery</span>
+  </a>
+
+  <a href="#bestsellers"
+     class="side-nav-link"
+     [class.active]="activeSection === 'bestsellers'"
+     (click)="setActiveSection('bestsellers')">
+    <span class="side-nav-icon">★</span>
+    <span>Bestsellers</span>
+  </a>
+
+  <a href="#new-arrivals"
+     class="side-nav-link"
+     [class.active]="activeSection === 'new-arrivals'"
+     (click)="setActiveSection('new-arrivals')">
+    <span class="side-nav-icon">✧</span>
+    <span>New Arrival</span>
+  </a>
+
+  <a href="#about"
+     class="side-nav-link"
+     [class.active]="activeSection === 'about'"
+     (click)="setActiveSection('about')">
+    <span class="side-nav-icon">♡</span>
+    <span>About Us</span>
+  </a>
+
+  <a href="#contact"
+     class="side-nav-link"
+     [class.active]="activeSection === 'contact'"
+     (click)="setActiveSection('contact')">
+    <span class="side-nav-icon">✉</span>
+    <span>Contact</span>
+  </a>
+
+</nav>
+
+      <div class="side-nav-note">
+        <span>NEED HELP?</span>
+        <p>Questions about a product or custom order?</p>
+        <a href="#contact">Contact Us →</a>
+      </div>
+
+      <div class="sidebar-footer">
+        THE EMPORIUM
+        <small>A World of Creativity</small>
+      </div>
+
+    </aside>
+
+    <!-- Main Dashboard -->
+    <main class="store-main">
+
+      <!-- TERA EXISTING HERO SECTION YAHAN SE START HOGA -->
+
+
+  <!-- Hero Section -->
+
+<section class="hero-section hero-banner-section" id="home">
+  <picture class="hero-banner">
+    <source
+      media="(max-width: 768px)"
+      srcset="assets/images/mobile.jpeg"
+    />
+
+    <img
+      src="assets/images/newdesktop.png"
+      alt="The Emporium"
+    />
+  </picture>
+
+  <a
+    href="#collections"
+    class="hero-shop-link"
+    aria-label="Shop Now - Explore collections"
+  >
+    Shop Now
+  </a>
+</section>
+
+<!-- Store Marquee -->
+<section class="store-marquee" aria-label="Store highlights">
+  <div class="marquee-track">
+
+    <div class="marquee-group">
+      <span>✦ Carefully Curated Products</span>
+      <span>❀ Beautiful Handmade Creations</span>
+      <span>◇ Bulk & Custom Enquiries</span>
+      <span>♡ Made for Your Creativity</span>
+      <span>✦ Customer Support</span>
+    </div>
+
+    <div class="marquee-group" aria-hidden="true">
+      <span>✦ Carefully Curated Products</span>
+      <span>❀ Beautiful Handmade Creations</span>
+      <span>◇ Bulk & Custom Enquiries</span>
+      <span>♡ Made for Your Creativity</span>
+      <span>✦ Customer Support</span>
+    </div>
+
+  </div>
+</section>
+
+
+  <!-- Main Collections -->
+  <section class="collections-section" id="collections">
+    <div class="section-heading">
+  <span>DISCOVER THE EMPORIUM</span>
+  <h2>Shop Collections</h2>
+  <p>Explore our two specialised creative brands.</p>
+</div>
+
+    <div class="collection-grid">
+      <div class="collection-card" id="sr-makes-fluff">
+        <div class="collection-image">
+          <span>SR MAKES FLUFF</span>
+        </div>
+
+        <div class="collection-info">
+          <h3>SR Makes Fluff</h3>
+          <p>
+            Discover pipe cleaners, craft supplies and premium raw materials for your creative
+            projects.
+          </p>
+          <a href="#pipe-cleaners">Explore Collection →</a>
+        </div>
+      </div>
+
+      <div class="collection-card" id="noor-gallery">
+        <div class="collection-image">
+          <span>NOOR GALLERY</span>
+        </div>
+
+        <div class="collection-info">
+          <h3>Noor Gallery</h3>
+          <p>Explore handmade bouquets, floral arrangements and beautiful customised creations.</p>
+          <a href="#bouquet-supplies">Explore Collection →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bestsellers -->
+  <section class="products-section" id="bestsellers">
+    <div class="section-heading">
+      <span>OUR FAVOURITES</span>
+      <h2>Trending Products</h2>
+      <p>Explore some of our featured collections.</p>
+    </div>
+
+    @if (isLoadingProducts) {
+      <div class="catalogue-message">Loading featured products...</div>
+    } @else if (productLoadError) {
+      <div class="catalogue-message error">{{ productLoadError }}</div>
+    } @else if (bestsellers.length === 0) {
+      <div class="catalogue-message">
+        No bestsellers have been featured yet. Please check back soon.
+      </div>
+    } @else {
+      <div class="product-grid">
+        @for (product of bestsellers; track product.id) {
+          <article class="product-card">
+            <div class="product-image">
+              @if (product.images.length > 0 && product.images[0].url) {
+                <img [src]="product.images[0].url" [alt]="product.name" loading="lazy" />
+              } @else {
+                <span>Product Image</span>
+              }
+              @if (product.isNewArrival) {
+                <span class="new-arrival-label">New Arrival</span>
+              }
+            </div>
+            <div class="product-info">
+              <span class="product-category">{{ product.category || product.brand }}</span>
+              <h3>{{ product.name }}</h3>
+              <p>{{ getProductPrice(product) }}</p>
+              <button type="button" (click)="openProductListing()">View Product</button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+<section class="products-section new-arrivals-section" id="new-arrivals">
+
+  <div class="section-heading">
+    <span>JUST ARRIVED</span>
+    <h2>New Arrivals</h2>
+    <p>Discover the latest additions to our collection.</p>
+  </div>
+
+  @if (isLoadingProducts) {
+    <div class="catalogue-message">Loading new arrivals...</div>
+  } @else if (productLoadError) {
+    <div class="catalogue-message error">{{ productLoadError }}</div>
+  } @else if (newArrivals.length === 0) {
+    <div class="catalogue-message">
+      No new arrivals have been featured yet. Please check back soon.
+    </div>
+  } @else {
+    <div class="product-grid">
+      @for (product of newArrivals; track product.id) {
+        <article class="product-card">
+
+          <div class="product-image">
+            @if (product.images.length > 0) {
+              <img
+                [src]="product.images[0].url"
+                [alt]="product.name"
+                loading="lazy"
+              />
+            } @else {
+              <span>Product Image</span>
+            }
+
+            <span class="new-arrival-label">New Arrival</span>
+          </div>
+
+          <div class="product-info">
+            <span class="product-category">
+              {{ product.category || product.brand }}
+            </span>
+
+            <h3>{{ product.name }}</h3>
+            <p>{{ getProductPrice(product) }}</p>
+
+            <button type="button" (click)="openProductListing()">
+              View Product
+            </button>
+          </div>
+
+        </article>
+      }
+    </div>
+  }
+
+</section>
+
+
+  <!-- Pipe Cleaner Category -->
+  <section class="category-section" id="pipe-cleaners">
+    <div class="section-heading">
+      <span>SR MAKES FLUFF</span>
+      <h2>Pipe Cleaner Raw Materials</h2>
+      <p>Explore materials for your next creative project.</p>
+    </div>
+
+    <div class="category-banner">
+      <h3>Bring Your Creativity to Life</h3>
+      <p>Explore our craft supplies and raw material collection.</p>
+      <a href="#">Explore Products →</a>
+    </div>
+  </section>
+
+  <!-- Bouquet Category -->
+  <section class="category-section" id="bouquet-supplies">
+    <div class="section-heading">
+      <span>NOOR GALLERY</span>
+      <h2>Bouquet & Floral Supplies</h2>
+      <p>Beautiful details for every special creation.</p>
+    </div>
+
+    <div class="category-banner">
+      <h3>Make Every Moment Special</h3>
+      <p>Discover bouquet supplies and handmade floral creations.</p>
+      <a href="#">Explore Products →</a>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="about-section" id="about">
+    <span>OUR STORY</span>
+    <h2>One Creative Vision. Two Specialised Brands.</h2>
+
+    <p>
+      THE EMPORIUM brings together quality craft supplies and beautiful handmade creations under one
+      roof. From creative raw materials to unique floral arrangements, discover everything in one
+      destination.
+    </p>
+  </section>
+
+  <!-- Contact Form -->
+  <section class="contact-section" id="contact">
+    <div class="section-heading">
+      <span>GET IN TOUCH</span>
+      <h2>Contact Us</h2>
+      <p>Have a question about our products or a custom creation? Send us a message.</p>
+    </div>
+
+    <form class="contact-form" (ngSubmit)="submitContactForm()">
+      <div class="contact-field-row">
+        <label>
+          Name *
+          <input type="text" name="contactName" [(ngModel)]="contactForm.name" required maxlength="100"
+            placeholder="Your name" />
+        </label>
+        <label>
+          Email *
+          <input type="email" name="contactEmail" [(ngModel)]="contactForm.email" required maxlength="150"
+            placeholder="you@example.com" />
+        </label>
+      </div>
+
+      <label>
+        Phone (optional)
+        <input type="tel" name="contactPhone" [(ngModel)]="contactForm.phone" maxlength="20"
+          placeholder="Your phone number" />
+      </label>
+
+      <label>
+        Message *
+        <textarea name="contactMessage" [(ngModel)]="contactForm.message" required maxlength="2000" rows="5"
+          placeholder="How can we help you?"></textarea>
+      </label>
+
+      @if (contactSuccess) {
+        <p class="contact-feedback success" role="status">{{ contactSuccess }}</p>
+      }
+      @if (contactError) {
+        <p class="contact-feedback error" role="alert">{{ contactError }}</p>
+      }
+
+      <button type="submit" class="primary-button" [disabled]="isSubmittingContact">
+        {{ isSubmittingContact ? 'Submitting...' : 'Send Message' }}
+      </button>
+    </form>
+  </section>
+
+  <!-- Footer -->
+  <footer class="main-footer">
+    <div class="footer-brand">
+      <h2>THE EMPORIUM</h2>
+      <p>A WORLD OF CREATIVITY</p>
+    </div>
+
+    <div class="footer-links">
+      <h3>Quick Links</h3>
+      <a href="#">Home</a>
+      <a href="#collections">Collections</a>
+      <a href="#about">About Us</a>
+      <a href="#contact">Contact</a>
+    </div>
+
+    <div class="footer-links">
+      <h3>Customer Support</h3>
+      <a href="#">Shipping Policy</a>
+      <a href="#">Return & Refund Policy</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms & Conditions</a>
+    </div>
+
+    <div class="footer-bottom">© 2026 THE EMPORIUM. All Rights Reserved.</div>
+        </footer>
+
+    </main>
+  </div>
+</div>

@@ -1,0 +1,238 @@
+
+<div class="profile-page">
+
+  <!-- Header -->
+  <header class="profile-header">
+    <a routerLink="/dashboard" class="back-link">
+      <span>←</span> Back to Store
+    </a>
+
+    <div class="header-brand">
+      <strong>THE EMPORIUM</strong>
+      <small>A WORLD OF CREATIVITY</small>
+    </div>
+  </header>
+
+  @if (isLoading) {
+    <div class="profile-loading">
+      <div class="loader"></div>
+      <p>Loading your profile...</p>
+    </div>
+  } @else {
+
+    <main class="profile-container">
+
+      <!-- Page Heading -->
+      <div class="page-heading">
+        <span class="eyebrow">YOUR ACCOUNT</span>
+        <h1>My Profile</h1>
+        <p>Manage your personal information and account details.</p>
+      </div>
+
+      <div class="profile-layout">
+
+        <!-- Profile Summary -->
+        <aside class="profile-sidebar">
+
+          <div class="profile-summary-card">
+
+            <div class="avatar">{{ initials }}</div>
+
+            <h2>{{ profile.fullName || 'Your Name' }}</h2>
+            <p>{{ email }}</p>
+
+            <div class="profile-status">
+              <span class="status-dot"></span>
+              Active Customer
+            </div>
+
+            <div class="completion-section">
+              <div class="completion-heading">
+                <span>Profile completion</span>
+                <strong>{{ completionPercentage }}%</strong>
+              </div>
+
+              <div class="progress-track">
+                <div
+                  class="progress-fill"
+                  [style.width.%]="completionPercentage">
+                </div>
+              </div>
+
+              <small>Complete your details for a better experience.</small>
+            </div>
+
+          </div>
+
+          <div class="profile-help-card">
+            <span class="help-icon">♡</span>
+            <h3>Need Assistance?</h3>
+            <p>Have questions about your account?</p>
+            <a routerLink="/dashboard" fragment="contact">
+              Contact Support →
+            </a>
+          </div>
+
+        </aside>
+
+        <!-- Main Form -->
+        <section class="profile-form-card">
+
+          <div class="form-heading">
+            <div>
+              <span class="eyebrow">PERSONAL INFORMATION</span>
+              <h2>Account Details</h2>
+              <p>Keep your information up to date.</p>
+            </div>
+
+            <span class="edit-label">EDIT PROFILE</span>
+  </div>  
+<form (ngSubmit)="saveProfile()" #profileForm="ngForm">
+
+  <div class="form-field">
+    <label for="fullName">Full Name <span>*</span></label>
+    <input
+      id="fullName"
+      type="text"
+      name="fullName"
+      [(ngModel)]="profile.fullName"
+      placeholder="Enter your full name"
+      maxlength="100"
+      required
+    />
+  </div>
+
+  <div class="form-field">
+    <label for="email">Email Address</label>
+    <div class="readonly-field">
+      <input
+        id="email"
+        type="email"
+        [value]="email"
+        readonly
+        disabled
+      />
+      <span class="verified-label">Registered</span>
+    </div>
+    <small class="field-hint">
+      Your registered email cannot be changed here.
+    </small>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-field">
+      <label for="phoneNumber">Phone Number <span>*</span></label>
+      <input
+        id="phoneNumber"
+        type="tel"
+        name="phoneNumber"
+        [(ngModel)]="profile.phoneNumber"
+        placeholder="Enter phone number"
+        maxlength="20"
+        required
+      />
+    </div>
+
+    <div class="form-field">
+      <label for="house">House / Flat / Building</label>
+      <input
+        id="house"
+        type="text"
+        name="house"
+        [(ngModel)]="profile.house"
+        placeholder="House or flat number"
+        maxlength="150"
+      />
+    </div>
+  </div>
+
+  <div class="form-field">
+    <label for="area">Area / Locality</label>
+    <input
+      id="area"
+      type="text"
+      name="area"
+      [(ngModel)]="profile.area"
+      placeholder="Street, area or locality"
+      maxlength="150"
+    />
+  </div>
+
+  <div class="form-grid">
+    <div class="form-field">
+      <label for="city">City</label>
+      <input
+        id="city"
+        type="text"
+        name="city"
+        [(ngModel)]="profile.city"
+        placeholder="Enter city"
+        maxlength="100"
+      />
+    </div>
+
+    <div class="form-field">
+      <label for="state">State</label>
+      <input
+        id="state"
+        type="text"
+        name="state"
+        [(ngModel)]="profile.state"
+        placeholder="Enter state"
+        maxlength="100"
+      />
+    </div>
+  </div>
+
+  <div class="form-field">
+    <label for="pincode">Pincode</label>
+    <input
+      id="pincode"
+      type="text"
+      name="pincode"
+      [(ngModel)]="profile.pincode"
+      placeholder="6-digit pincode"
+      maxlength="6"
+    />
+  </div>
+
+  @if (successMessage) {
+    <div class="feedback success" role="status">
+      ✓ {{ successMessage }}
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="feedback error" role="alert">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <div class="form-actions">
+    <button
+      type="submit"
+      class="save-button"
+      [disabled]="isSaving || profileForm.invalid"
+    >
+      {{ isSaving ? 'Saving Changes...' : 'Save Changes' }}
+      @if (!isSaving) {
+        <span>→</span>
+      }
+    </button>
+  </div>
+
+</form>
+
+
+        </section>
+
+      </div>
+
+      <footer class="profile-footer">
+        THE EMPORIUM · A WORLD OF CREATIVITY
+      </footer>
+
+    </main>
+  }
+
+</div>

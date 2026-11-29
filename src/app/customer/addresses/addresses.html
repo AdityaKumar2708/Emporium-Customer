@@ -1,0 +1,181 @@
+
+<div class="addresses-page">
+
+  <div class="addresses-header">
+    <button type="button" class="back-btn" (click)="goBack()">
+  <span>←</span> Back to Account
+</button>
+    <div>
+      <span class="page-eyebrow">MY ACCOUNT</span>
+      <h1>My Addresses</h1>
+      <p>Manage your delivery addresses.</p>
+    </div>
+
+    <button class="add-address-btn" (click)="openAddForm()">
+      <span>＋</span> Add New Address
+    </button>
+  </div>
+
+  <div class="message success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <div class="message error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="loading-state" *ngIf="isLoading">
+    Loading your addresses...
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+
+    <div class="address-grid" *ngIf="addresses.length > 0">
+
+      <article class="address-card"
+        *ngFor="let address of addresses"
+        [class.default-card]="address.isDefault">
+
+        <div class="address-card-top">
+          <span class="default-badge" *ngIf="address.isDefault">
+            <span>✓</span> DEFAULT ADDRESS
+          </span>
+
+          <span class="address-type" *ngIf="!address.isDefault">
+            DELIVERY ADDRESS
+          </span>
+
+          <div class="address-actions">
+            <button type="button" (click)="openEditForm(address)">
+              Edit
+            </button>
+            <button type="button" class="delete-action"
+              (click)="deleteAddress(address)">
+              Delete
+            </button>
+          </div>
+        </div>
+
+        <h3>{{ address.fullName }}</h3>
+        <p class="address-phone">{{ address.phoneNumber }}</p>
+
+        <p class="address-text">
+          {{ address.house }}, {{ address.area }}<br>
+          {{ address.city }}, {{ address.state }} - {{ address.pincode }}
+        </p>
+
+        <button
+          type="button"
+          class="make-default-btn"
+          *ngIf="!address.isDefault"
+          (click)="setDefaultAddress(address)">
+          Set as Default
+        </button>
+      </article>
+
+    </div>
+
+    <div class="empty-address" *ngIf="addresses.length === 0">
+      <div class="empty-icon">⌂</div>
+      <h2>No addresses saved yet</h2>
+      <p>Add an address to make your future orders easier.</p>
+      <button class="add-address-btn" (click)="openAddForm()">
+        ＋ Add Your First Address
+      </button>
+    </div>
+
+  </ng-container>
+
+  <!-- Add / Edit Address Form -->
+  <div class="address-modal-backdrop" *ngIf="showForm"
+    (click)="closeForm()">
+
+    <div class="address-modal" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <span class="page-eyebrow">ADDRESS BOOK</span>
+          <h2>{{ editingAddressId ? 'Edit Address' : 'Add New Address' }}</h2>
+        </div>
+
+        <button type="button" class="close-btn"
+          (click)="closeForm()">×</button>
+      </div>
+
+      <form (ngSubmit)="saveAddress()">
+
+        <div class="form-grid">
+
+          <div class="form-field">
+            <label>Full Name *</label>
+            <input type="text" name="fullName"
+              [(ngModel)]="form.fullName"
+              placeholder="Enter full name" required>
+          </div>
+
+          <div class="form-field">
+            <label>Phone Number *</label>
+            <input type="tel" name="phoneNumber"
+              [(ngModel)]="form.phoneNumber"
+              placeholder="Enter phone number" required>
+          </div>
+
+          <div class="form-field full-width">
+            <label>House / Flat / Building *</label>
+            <input type="text" name="house"
+              [(ngModel)]="form.house"
+              placeholder="House number, building name" required>
+          </div>
+
+          <div class="form-field full-width">
+            <label>Street / Area / Locality *</label>
+            <input type="text" name="area"
+              [(ngModel)]="form.area"
+              placeholder="Street, area or locality" required>
+          </div>
+
+          <div class="form-field">
+            <label>City *</label>
+            <input type="text" name="city"
+              [(ngModel)]="form.city"
+              placeholder="City" required>
+          </div>
+
+          <div class="form-field">
+            <label>State *</label>
+            <input type="text" name="state"
+              [(ngModel)]="form.state"
+              placeholder="State" required>
+          </div>
+
+          <div class="form-field">
+            <label>PIN Code *</label>
+            <input type="text" name="pincode"
+              [(ngModel)]="form.pincode"
+              maxlength="6" placeholder="6-digit PIN code" required>
+          </div>
+
+        </div>
+
+        <label class="default-checkbox">
+          <input type="checkbox" name="makeDefault"
+            [(ngModel)]="form.makeDefault">
+          <span>Make this my default address</span>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="cancel-btn"
+            (click)="closeForm()">Cancel</button>
+
+          <button type="submit" class="save-address-btn"
+            [disabled]="isSaving">
+            {{ isSaving ? 'Saving...' : (editingAddressId ? 'Update Address' : 'Save Address') }}
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+
+</div>
