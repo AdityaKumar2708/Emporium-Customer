@@ -1,33 +1,22 @@
 
 import { Routes } from '@angular/router';
+import { Layout } from './layout/layout';
 
 export const routes: Routes = [
 
-  // Dashboard - Default Page
-  {
-    path: 'dashboard',
-    loadComponent: () =>
-      import('./customer/dashboard/dashboard')
-        .then(m => m.Dashboard)
-  },
-
-  // Customer Login
+  // Authentication pages - without sidebar
   {
     path: 'login',
     loadComponent: () =>
       import('./customer/auth/login/login')
         .then(m => m.LoginComponent)
   },
-
-  // Customer Registration
   {
     path: 'register',
     loadComponent: () =>
       import('./customer/auth/register/register')
         .then(m => m.Register)
   },
-
-  // Forgot Password
   {
     path: 'forgot-password',
     loadComponent: () =>
@@ -35,48 +24,111 @@ export const routes: Routes = [
         .then(m => m.ForgotPassword)
   },
 
-
-  // Customer Profile
   {
-    path: 'profile',
-    loadComponent: () =>
-      import('./customer/profile/profile')
-        .then(m => m.Profile)
-  },
+  path: 'cart',
+  loadComponent: () =>
+    import('./features/cart/cart')
+      .then(m => m.Cart)
+},
+// Checkout
+      {
+        path: 'checkout',
+        loadComponent: () =>
+          import('./pages/checkout/checkout')
+            .then(m => m.Checkout)
+      },
 
-  // Customer Orders
-  {
-    path: 'orders',
-    loadComponent: () =>
-      import('./customer/orders/orders')
-        .then(m => m.Orders)
-  },
+      {
+        path: 'orders',
+        loadComponent: () =>
+          import('./customer/orders/orders')
+            .then(m => m.Orders)
+      },
 
-  // Customer Addresses
-  {
-    path: 'addresses',
-    loadComponent: () =>
-      import('./customer/addresses/addresses')
-        .then(m => m.Addresses)
-  },
-
-  // Account Settings
-  {
-    path: 'settings',
-    loadComponent: () =>
-      import('./customer/settings/settings')
-        .then(m => m.Settings)
-  },
-
-
-  // Default Route
+  // Customer layout
   {
     path: '',
-    redirectTo: 'dashboard',
-    pathMatch: 'full'
+    component: Layout,
+    children: [
+
+      // Default page
+      {
+        path: '',
+        redirectTo: 'dashboard',
+        pathMatch: 'full'
+      },
+
+      // Dashboard
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./customer/dashboard/dashboard')
+            .then(m => m.Dashboard)
+      },
+
+      // Bestseller
+      {
+        path: 'bestsellers',
+        loadComponent: () =>
+          import('./features/bestsellers/bestsellers')
+            .then(m => m.Bestsellers)
+      },
+      // Product Details
+      {
+        path: 'product/:id',
+        loadComponent: () =>
+          import('./pages/product-detail/product-detail')
+            .then(m => m.ProductDetail)
+      },
+
+      // All Collections - Single Component
+      {
+        path: 'collections',
+        loadComponent: () =>
+          import('./features/collections/collection/collection')
+            .then(m => m.Collection)
+      },
+
+      // About Us
+      {
+        path: 'about',
+        loadComponent: () =>
+          import('./features/about/about')
+            .then(m => m.About)
+      },
+
+      // Blogs
+      {
+        path: 'blogs',
+        loadComponent: () =>
+          import('./features/blogs/blogs')
+            .then(m => m.Blogs)
+      },
+
+      // Customer Account
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./customer/profile/profile')
+            .then(m => m.Profile)
+      },
+      
+      {
+        path: 'addresses',
+        loadComponent: () =>
+          import('./customer/addresses/addresses')
+            .then(m => m.Addresses)
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./customer/settings/settings')
+            .then(m => m.Settings)
+      }
+    ]
   },
 
-  // Unknown Routes
+  // Unknown routes
   {
     path: '**',
     redirectTo: 'dashboard'

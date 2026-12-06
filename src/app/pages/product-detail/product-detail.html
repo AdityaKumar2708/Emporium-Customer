@@ -1,0 +1,389 @@
+<div class="product-detail-page">
+
+  <!-- Top Action Bar -->
+  <div class="product-topbar">
+    <button class="back-btn" type="button" (click)="goBack()">
+      <i class="bi bi-arrow-left"></i>
+      <span>Back</span>
+    </button>
+
+    <button class="whatsapp-share-btn" type="button" (click)="shareOnWhatsApp()">
+      <i class="bi bi-whatsapp"></i>
+      <span>Enquire on WhatsApp</span>
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div class="product-loading" *ngIf="isLoading">
+    <div class="loading-spinner"></div>
+    <p>Loading product details...</p>
+  </div>
+
+  <!-- Error / Not Found -->
+  <div class="product-error" *ngIf="!isLoading && !product">
+    <i class="bi bi-box-seam"></i>
+    <h2>Product Not Found</h2>
+    <p>This product may no longer be available.</p>
+    <button type="button" (click)="goBack()">
+      Back to Products
+    </button>
+  </div>
+
+  <!-- Product Content -->
+  <ng-container *ngIf="!isLoading && product">
+
+    <div class="product-main-container">
+
+      <!-- LEFT: Product Image Gallery -->
+      <section class="product-gallery">
+
+        <div class="main-image-wrapper">
+
+          <img [src]="selectedImage || product.images?.[0]?.url || 'assets/images/product-placeholder.png'"
+            [alt]="product.name" class="main-product-image" (error)="onImageError($event)" />
+
+          <span class="product-badge" *ngIf="product.isNewArrival">
+            NEW ARRIVAL
+          </span>
+
+          <button class="image-share-btn" type="button" (click)="shareOnWhatsApp()"
+            aria-label="Enquire about this product on WhatsApp">
+            <i class="bi bi-whatsapp"></i>
+          </button>
+
+        </div>
+
+        <!-- Image Thumbnails -->
+        <div class="product-thumbnails" *ngIf="(product.images?.length ?? 0) > 1">
+
+          <button type="button" class="thumbnail-item" *ngFor="let image of product.images; let i = index"
+            [class.active]="selectedImage === image.url || (!selectedImage && i === 0)"
+            (click)="selectImage(image.url)">
+
+            <img [src]="image.url" [alt]="product.name + ' image ' + (i + 1)" (error)="onImageError($event)" />
+
+          </button>
+
+        </div>
+
+      </section>
+
+
+      <!-- RIGHT: Product Information -->
+      <section class="product-information">
+
+        <div class="product-category">
+          {{ product.category }}
+        </div>
+
+        <div class="product-brand" *ngIf="product.brand">
+          {{ product.brand }}
+        </div>
+
+        <h1 class="product-title">
+          {{ product.name }}
+        </h1>
+
+        <!-- Product Price -->
+        <div class="product-price-section">
+
+          <div class="product-price">
+            {{ getProductPrice(product) }}
+          </div>
+
+          <span class="tax-note">
+            Inclusive of applicable taxes
+          </span>
+
+        </div>
+
+        <div class="product-divider"></div>
+
+        <!-- Description -->
+        <div class="product-description" *ngIf="product.description">
+
+          <h3>Product Description</h3>
+
+          <p>{{ product.description }}</p>
+
+        </div>
+
+
+        <!-- Variant Selection -->
+        <div class="product-variants" *ngIf="product.hasVariants && product.variants?.length">
+
+          <h3>Select Variant</h3>
+
+          <div class="variant-list">
+
+            <button type="button" class="variant-option" *ngFor="let variant of product.variants; let i = index"
+              [class.selected]="selectedVariant === variant"
+              [disabled]="variant.stock !== undefined && variant.stock <= 0" (click)="selectVariant(variant)">
+
+              <span class="variant-name">
+                {{ variant.name || variant.label || ('Option ' + (i + 1)) }}
+              </span>
+
+              <span class="variant-price">
+                {{ getVariantPrice(variant) }}
+              </span>
+
+              <span class="variant-stock" *ngIf="variant.stock !== undefined">
+
+                {{ variant.stock > 0
+                ? 'In Stock'
+                : 'Out of Stock' }}
+
+              </span>
+
+            </button>
+
+          </div>
+
+        </div>
+
+
+        <!-- Selected Variant Details -->
+        <div class="selected-variant-details" *ngIf="selectedVariant">
+
+          <div *ngIf="selectedVariant.color">
+            <span>Colour:</span>
+            <strong>{{ selectedVariant.color }}</strong>
+          </div>
+
+          <div *ngIf="selectedVariant.size">
+            <span>Size:</span>
+            <strong>{{ selectedVariant.size }}</strong>
+          </div>
+
+          <div *ngIf="selectedVariant.packSize">
+            <span>Pack Size:</span>
+            <strong>{{ selectedVariant.packSize }}</strong>
+          </div>
+
+        </div>
+
+
+        <!-- Stock Status -->
+        <div class="stock-status" *ngIf="product.hasVariants && selectedVariant">
+
+          <span [class.in-stock]="selectedVariant.stock > 0" [class.out-of-stock]="selectedVariant.stock <= 0">
+
+            {{ selectedVariant.stock > 0
+            ? 'In Stock'
+            : 'Out of Stock' }}
+
+          </span>
+
+        </div>
+
+        <div class="stock-status" *ngIf="!product.hasVariants && product.stock !== undefined">
+
+          <span [class.in-stock]="product.stock > 0" [class.out-of-stock]="product.stock <= 0">
+
+            {{ product.stock > 0 ? 'In Stock' : 'Out of Stock' }}
+
+          </span>
+
+        </div>
+
+
+        <div class="product-divider"></div>
+
+
+        <!-- Quantity Selector -->
+        <div class="quantity-section">
+
+          <label>Quantity</label>
+
+          <div class="quantity-control">
+
+            <button type="button" (click)="decreaseQuantity()" [disabled]="quantity <= 1">
+              <i class="bi bi-dash"></i>
+            </button>
+
+            <span>{{ quantity }}</span>
+
+            <button type="button" (click)="increaseQuantity()">
+              <i class="bi bi-plus"></i>
+            </button>
+
+          </div>
+
+        </div>
+
+
+        <!-- Order Total -->
+        <div class="order-total">
+          <span>Total Amount</span>
+          <strong>{{ getOrderTotal() }}</strong>
+        </div>
+
+        <!-- Purchase Buttons -->
+        <div class="product-purchase-actions">
+
+
+
+          <div class="purchase-buttons">
+            <button type="button" class="desktop-add-cart-btn" (click)="addToCart()" [disabled]="!canPurchase()">
+              <i class="bi bi-cart3"></i>
+              Add to Cart
+            </button>
+
+            <button type="button" class="desktop-buy-now-btn" (click)="buyNow()" [disabled]="!canPurchase()">
+              Buy Now
+            </button>
+          </div>
+
+        </div>
+
+        <!-- WhatsApp Enquiry -->
+        <button type="button" class="whatsapp-enquiry-btn" (click)="shareOnWhatsApp()">
+
+          <i class="bi bi-whatsapp"></i>
+
+          <span>
+            Have a question? Enquire on WhatsApp
+          </span>
+
+        </button>
+
+        <!-- Service Information -->
+        <div class="product-service-info">
+
+          <div class="service-info-item">
+            <i class="bi bi-truck"></i>
+            <div>
+              <strong>Delivery Information</strong>
+              <span>Delivery details available at checkout.</span>
+            </div>
+          </div>
+
+          <div class="service-info-item">
+            <i class="bi bi-shield-check"></i>
+            <div>
+              <strong>Secure Checkout</strong>
+              <span>Safe and secure ordering experience.</span>
+            </div>
+          </div>
+
+          <div class="service-info-item">
+            <i class="bi bi-headset"></i>
+            <div>
+              <strong>Customer Support</strong>
+              <span>Need help? Contact our team.</span>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
+
+
+    <!-- Product Description & Details -->
+    <section class="product-extra-details">
+
+      <div class="details-heading">
+        <h2>Product Details</h2>
+        <p>Everything you need to know about this product.</p>
+      </div>
+
+      <div class="details-content">
+
+        <div class="detail-row">
+          <span>Product Name</span>
+          <strong>{{ product.name }}</strong>
+        </div>
+
+        <div class="detail-row" *ngIf="product.brand">
+          <span>Brand</span>
+          <strong>{{ product.brand }}</strong>
+        </div>
+
+        <div class="detail-row" *ngIf="product.category">
+          <span>Category</span>
+          <strong>{{ product.category }}</strong>
+        </div>
+
+        <div class="detail-row" *ngIf="product.description">
+          <span>Description</span>
+          <strong>{{ product.description }}</strong>
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- Related Products -->
+    <section class="related-products" *ngIf="relatedProducts?.length">
+
+      <div class="related-products-heading">
+        <div>
+          <h2>You May Also Like</h2>
+          <p>Explore more products from our collection.</p>
+        </div>
+
+        <a routerLink="/products">
+          View All
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
+      <div class="related-products-grid">
+
+        <article class="related-product-card" *ngFor="let item of relatedProducts" (click)="openProduct(item)"
+          tabindex="0" (keydown.enter)="openProduct(item)">
+
+          <div class="related-product-image">
+
+            <img [src]="item.images?.[0]?.url || 'assets/images/product-placeholder.png'" [alt]="item.name"
+              (error)="onImageError($event)" />
+
+          </div>
+
+          <div class="related-product-info">
+
+            <span>{{ item.category }}</span>
+
+            <h3>{{ item.name }}</h3>
+
+            <strong>{{ getProductPrice(item) }}</strong>
+
+          </div>
+
+        </article>
+
+      </div>
+
+    </section>
+
+  </ng-container>
+
+</div>
+
+
+<!-- Mobile Sticky Purchase Bar -->
+<div class="mobile-purchase-bar" *ngIf="!isLoading && product">
+
+  <div class="mobile-purchase-price">
+    <span>Total</span>
+    <strong>{{ getOrderTotal() }}</strong>
+  </div>
+
+  <button type="button" class="mobile-add-cart-btn" (click)="addToCart()" [disabled]="!canPurchase()">
+
+    <i class="bi bi-cart3"></i>
+    Add to Cart
+
+  </button>
+
+  <button type="button" class="mobile-buy-now-btn" (click)="buyNow()" [disabled]="!canPurchase()">
+
+    Buy Now
+
+  </button>
+
+</div>

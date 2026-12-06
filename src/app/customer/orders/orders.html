@@ -1,1 +1,178 @@
-<p>orders works!</p>
+<div class="orders-page">
+
+  <!-- Header -->
+  <header class="orders-header">
+    <button class="back-btn" type="button" (click)="goBack()">
+      <i class="bi bi-arrow-left"></i>
+      <span>Back</span>
+    </button>
+
+    <div class="header-title">
+      <h1>My Orders</h1>
+      <p>Track and manage your purchases</p>
+    </div>
+
+    <button type="button" class="refresh-btn" (click)="loadOrders()" [disabled]="loading">
+
+      <svg [class.spinning]="loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+
+        <path d="M20 7v5h-5"></path>
+        <path d="M4 17v-5h5"></path>
+        <path d="M5.6 9a7 7 0 0 1 11.9-2L20 12"></path>
+        <path d="M4 12l2.5 5a7 7 0 0 0 11.9-2"></path>
+      </svg>
+
+      <span>{{ loading ? 'Refreshing' : 'Refresh' }}</span>
+    </button>
+  </header>
+
+  <!-- Loading -->
+  <div class="orders-loading" *ngIf="loading">
+    <div class="loading-spinner"></div>
+    <p>Loading your orders...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="orders-error" *ngIf="!loading && errorMessage">
+    <i class="bi bi-exclamation-circle"></i>
+    <p>{{ errorMessage }}</p>
+    <button type="button" (click)="loadOrders()">Try Again</button>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-orders" *ngIf="!loading && !errorMessage && orders.length === 0">
+    <div class="empty-icon">
+      <i class="bi bi-bag"></i>
+    </div>
+    <h2>No orders yet</h2>
+    <p>Your orders will appear here once you make a purchase.</p>
+    <a routerLink="/products" class="shop-btn">Explore Products</a>
+  </div>
+
+  <!-- Orders List -->
+  <main class="orders-list" *ngIf="!loading && orders.length > 0">
+
+    <article class="order-card" *ngFor="let order of orders; trackBy: trackByOrderId">
+
+      <!-- Order Header -->
+      <div class="order-card-header">
+        <div>
+          <span class="order-label">ORDER ID</span>
+          <strong class="order-id">{{ order.id }}</strong>
+          <span class="order-date">
+            Placed on {{ formatDate(order.createdAt) }}
+          </span>
+        </div>
+
+        <span class="status-badge" [ngClass]="getStatusClass(order.orderStatus)">
+          {{ getStatusLabel(order.orderStatus) }}
+        </span>
+      </div>
+
+      <!-- Product Items -->
+      <div class="order-products">
+
+        <div class="order-product" *ngFor="let item of order.items">
+
+          <img [src]="item.image || 'assets/images/product-placeholder.png'" [alt]="item.name" />
+
+          <div class="product-info">
+            <h3>{{ item.name }}</h3>
+
+            <p *ngIf="item.brand">{{ item.brand }}</p>
+            <p *ngIf="item.variantName">{{ item.variantName }}</p>
+
+            <span>Qty: {{ item.quantity }}</span>
+          </div>
+
+          <strong class="product-price">
+            {{ formatPrice(item.price * item.quantity) }}
+          </strong>
+
+        </div>
+
+      </div>
+
+      <!-- Shipping Tracking -->
+      <section class="tracking-section" *ngIf="hasTracking(order)">
+
+        <div class="tracking-heading">
+          <div class="tracking-icon">
+            <i class="bi bi-truck"></i>
+          </div>
+
+          <div>
+            <h3>Your order is on its way</h3>
+            <p>{{ getProviderLabel(order.shipping?.provider) }}</p>
+          </div>
+        </div>
+
+        <div class="tracking-number-row">
+          <div>
+            <span>TRACKING NUMBER</span>
+            <strong>{{ order.shipping?.trackingNumber }}</strong>
+          </div>
+
+          <button type="button" class="copy-btn" (click)="copyTrackingNumber(order.shipping?.trackingNumber)">
+            <i class="bi bi-copy"></i>
+            Copy
+          </button>
+        </div>
+
+        <button type="button" class="track-btn" (click)="trackShipment(order)">
+          Track Shipment
+          <i class="bi bi-arrow-up-right"></i>
+        </button>
+
+      </section>
+
+      <!-- Awaiting Dispatch -->
+      <div class="awaiting-dispatch" *ngIf="order.paymentStatus === 'paid' && !hasTracking(order)">
+
+        <i class="bi bi-box-seam"></i>
+        <span>Your order is being prepared for dispatch.</span>
+
+      </div>
+
+      <!-- Delivery Address -->
+      <div class="order-address" *ngIf="order.address">
+        <h4>
+          <i class="bi bi-geo-alt"></i>
+          Delivery Address
+        </h4>
+
+        <p>
+          <strong>{{ order.address.fullName }}</strong>
+          · {{ order.address.phoneNumber }}
+        </p>
+
+        <p>
+          {{ order.address.house }}, {{ order.address.area }},
+          {{ order.address.city }}, {{ order.address.state }} -
+          {{ order.address.pincode }}
+        </p>
+      </div>
+
+      <!-- Footer -->
+      <footer class="order-card-footer">
+
+        <div class="payment-info">
+          <span>Payment</span>
+          <strong [class.paid]="order.paymentStatus === 'paid'">
+            {{ order.paymentStatus | titlecase }}
+          </strong>
+        </div>
+
+        <div class="order-total">
+          <span>Order Total</span>
+          <strong>{{ formatPrice(order.total) }}</strong>
+        </div>
+
+      </footer>
+
+    </article>
+
+  </main>
+
+</div>

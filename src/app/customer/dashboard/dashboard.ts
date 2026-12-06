@@ -1,4 +1,10 @@
-import { Component, OnDestroy, OnInit, NgZone } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  NgZone,
+  ChangeDetectorRef
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -15,11 +21,21 @@ interface StoreProduct {
   brand: string;
   category: string;
   price: number | null;
+  customerPrice: number | null;
   images: { url: string }[];
   isBestseller: boolean;
   isNewArrival: boolean;
+  isTrending: boolean;
   hasVariants: boolean;
-  variants: { price: number }[];
+  variants: {
+    price: number;
+    customerPrice: number | null;
+  }[];
+}
+
+interface SocialLink {
+  platform: string;
+  url: string;
 }
 
 @Component({
@@ -30,6 +46,23 @@ interface StoreProduct {
   styleUrl: './dashboard.scss',
 })
 export class Dashboard implements OnInit, OnDestroy {
+
+  collections = [
+  { name: 'Pipe Cleaner', slug: 'pipe-cleaner', keyword: 'pipe' },
+  { name: 'Ribbon', slug: 'ribbon', keyword: 'ribbon' },
+  { name: 'Wrapping Sheets', slug: 'wrapping-sheets', keyword: 'wrapping' },
+  { name: 'Flower Card', slug: 'flower-card', keyword: 'card' },
+  { name: 'Flower Bags', slug: 'flower-bags', keyword: 'bag' },
+  { name: 'Packaging Material', slug: 'packaging-material', keyword: 'packaging' },
+  { name: 'DIY Kit', slug: 'diy-kit', keyword: 'diy' },
+  { name: 'Bouquet and Hampers', slug: 'bouquet-and-hampers', keyword: 'bouquet' },
+  { name: 'Home Decor', slug: 'home-decor', keyword: 'home decor' },
+  { name: 'Decorative Accessories', slug: 'decorative-accessories', keyword: 'accessor' },
+  { name: 'Crochet Material', slug: 'crochet-material', keyword: 'crochet' },
+  { name: 'Other', slug: 'other', keyword: 'other' }
+];
+
+  socialLinks: SocialLink[] = [];
   isLoggedIn = false;
   isAccountMenuOpen = false;
   isLoadingUser = true;
@@ -37,12 +70,14 @@ export class Dashboard implements OnInit, OnDestroy {
   currentUser: User | null = null;
   customerName = '';
 
-  products: StoreProduct[] = [];
-  bestsellers: StoreProduct[] = [];
-  newArrivals: StoreProduct[] = [];
+  sliderPosition = 50;
 
-isSidebarOpen = false;
-activeSection = 'home';
+  products: StoreProduct[] = [];
+bestsellers: StoreProduct[] = [];
+newArrivals: StoreProduct[] = [];
+trendingProducts: StoreProduct[] = [];
+
+featuredTab: 'new' | 'best' = 'new';
   isLoadingProducts = true;
   productLoadError = '';
 
@@ -56,42 +91,34 @@ activeSection = 'home';
   contactSuccess = '';
   contactError = '';
 
-  toggleSidebar(): void {
-  this.isSidebarOpen = !this.isSidebarOpen;
-}
-
-closeSidebar(): void {
-  this.isSidebarOpen = false;
-}
-
-setActiveSection(section: string): void {
-  this.activeSection = section;
-}
 
   private unsubscribeAuth?: () => void;
 
   constructor(
-    private router: Router,
-    private zone: NgZone,
-  ) {}
+  private router: Router,
+  private zone: NgZone,
+  private cdr: ChangeDetectorRef
+) {}
 
   ngOnInit(): void {
-    void this.loadProducts();
-    this.unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
-      this.zone.run(async () => {
-        this.currentUser = user;
-        this.isLoggedIn = !!user;
-        this.isAccountMenuOpen = false;
-        this.customerName = user?.displayName || '';
+  void this.loadProducts();
+  void this.loadSocialLinks();
 
-        if (user) {
-          await this.loadCustomerProfile(user);
-        }
+  this.unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+    this.zone.run(async () => {
+      this.currentUser = user;
+      this.isLoggedIn = !!user;
+      this.isAccountMenuOpen = false;
+      this.customerName = user?.displayName || '';
 
-        this.isLoadingUser = false;
-      });
+      if (user) {
+        await this.loadCustomerProfile(user);
+      }
+
+      this.isLoadingUser = false;
     });
-  }
+  });
+}
 
 
   // Load only active products published from the Admin catalogue.
@@ -104,8 +131,14 @@ setActiveSection(section: string): void {
       collection(db, 'products'),
       where('status', '==', 'active')
     );
-
+    
     const snapshot = await getDocs(productsQuery);
+
+console.log('FIRESTORE PRODUCTS COUNT:', snapshot.size);
+console.log('FIRESTORE PRODUCTS:', snapshot.docs.map(doc => ({
+  id: doc.id,
+  ...doc.data()
+})));
 
     const loadedProducts: StoreProduct[] = snapshot.docs.map((item) => {
       const data = item.data();
@@ -135,12 +168,16 @@ setActiveSection(section: string): void {
         );
 
       const variants = storedVariants
-        .map((variant: any) => ({
-          price: Number(variant?.price)
-        }))
-        .filter((variant: { price: number }) =>
-          Number.isFinite(variant.price) && variant.price >= 0
-        );
+  .map((variant: any) => ({
+    price: Number(variant?.price),
+    customerPrice:
+      variant?.customerPrice != null
+        ? Number(variant.customerPrice)
+        : null
+  }))
+  .filter((variant: { price: number; customerPrice: number | null }) =>
+    Number.isFinite(variant.price) && variant.price >= 0
+  );
 
       const rawPrice = Number(data['price']);
 
@@ -152,17 +189,30 @@ setActiveSection(section: string): void {
         price: data['price'] == null || !Number.isFinite(rawPrice)
           ? null
           : rawPrice,
+
+          customerPrice:
+  data['customerPrice'] != null &&
+  Number.isFinite(Number(data['customerPrice']))
+    ? Number(data['customerPrice'])
+    : null,
         images,
         isBestseller: data['isBestseller'] === true,
-        isNewArrival: data['isNewArrival'] === true,
+isNewArrival: data['isNewArrival'] === true,
+isTrending: data['isTrending'] === true,
         hasVariants: data['hasVariants'] === true,
         variants
       };
     });
 
+    this.trendingProducts = loadedProducts.filter(
+  product => product.isTrending
+);
     this.products = loadedProducts;
-    this.bestsellers = loadedProducts.filter(product => product.isBestseller);
-    this.newArrivals = loadedProducts.filter(product => product.isNewArrival);
+this.bestsellers = loadedProducts.filter(product => product.isBestseller);
+this.newArrivals = loadedProducts.filter(product => product.isNewArrival);
+this.trendingProducts = loadedProducts.filter(product => product.isTrending);
+
+this.cdr.detectChanges();
 
   } catch (error) {
     console.error('Customer catalogue loading error:', error);
@@ -170,43 +220,129 @@ setActiveSection(section: string): void {
     this.products = [];
     this.bestsellers = [];
     this.newArrivals = [];
+    this.cdr.detectChanges();
 
     this.productLoadError =
       'Products are temporarily unavailable. Please try again later.';
   } finally {
-    this.isLoadingProducts = false;
+  this.isLoadingProducts = false;
+  this.cdr.detectChanges();
+}
+}
+
+private async loadSocialLinks(): Promise<void> {
+  try {
+    const socialRef = doc(db, 'appSettings', 'store');
+    const snapshot = await getDoc(socialRef);
+
+    console.log('SOCIAL SETTINGS EXISTS:', snapshot.exists());
+
+    if (!snapshot.exists()) {
+      this.socialLinks = [];
+      return;
+    }
+
+    const data = snapshot.data();
+
+    console.log('SOCIAL LINKS DATA:', data['socialLinks']);
+
+    this.socialLinks = Array.isArray(data['socialLinks'])
+      ? data['socialLinks'].filter(
+          (item: any) => item?.platform && item?.url
+        )
+      : [];
+
+  } catch (error) {
+    
+    console.error('SOCIAL LINKS ERROR:', error);
+    this.socialLinks = [];
+    this.trendingProducts = [];
   }
 }
 
- getProductPrice(product: StoreProduct): string {
-  if (!product.hasVariants) {
-    if (product.price == null) return 'Price on request';
-
-    return `₹${product.price.toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    })}`;
+ 
+private calculateCustomerPrice(price: number): number {
+  if (!Number.isFinite(price) || price <= 0) {
+    return 0;
   }
 
-  const prices = product.variants
-    .map(variant => variant.price)
-    .filter(price => Number.isFinite(price) && price >= 0);
+  return Math.round(
+    (price * 1.03 + Number.EPSILON) * 100
+  ) / 100;
+}
 
-  if (prices.length === 0) return 'Price on request';
+getProductPrice(product: StoreProduct): string {
+  const getDisplayPrice = (
+    price: number,
+    customerPrice: number | null
+  ): number => {
+    if (
+      customerPrice !== null &&
+      Number.isFinite(customerPrice) &&
+      customerPrice > 0
+    ) {
+      return customerPrice;
+    }
 
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
+    return this.calculateCustomerPrice(price);
+  };
 
-  const formatPrice = (price: number) =>
+  const formatPrice = (price: number): string =>
     `₹${price.toLocaleString('en-IN', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     })}`;
 
+  if (!product.hasVariants) {
+    if (product.price == null) {
+      return 'Price on request';
+    }
+
+    const displayPrice = getDisplayPrice(
+      product.price,
+      product.customerPrice
+    );
+
+    return displayPrice > 0
+      ? formatPrice(displayPrice)
+      : 'Price on request';
+  }
+
+  const prices = product.variants
+    .map(variant =>
+      getDisplayPrice(
+        variant.price,
+        variant.customerPrice
+      )
+    )
+    .filter(price => price > 0);
+
+  if (prices.length === 0) {
+    return 'Price on request';
+  }
+
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+
   return min === max
     ? formatPrice(min)
     : `${formatPrice(min)} – ${formatPrice(max)}`;
 }
+
+
+  getCategoryProducts(keyword: string): StoreProduct[] {
+    const term = keyword.toLowerCase();
+    return this.products.filter(product =>
+      `${product.category} ${product.name} ${product.brand}`.toLowerCase().includes(term)
+    ).slice(0, 8);
+  }
+
+  getBrandProducts(keyword: string): StoreProduct[] {
+    const term = keyword.toLowerCase();
+    return this.products.filter(product =>
+      `${product.brand} ${product.category}`.toLowerCase().includes(term)
+    ).slice(0, 8);
+  }
 
   openProductListing(): void {
     void this.router.navigate(['/products']);

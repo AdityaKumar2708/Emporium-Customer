@@ -1,0 +1,549 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #f6f8f5;
+  color: #263b35;
+}
+
+.orders-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 30px 24px 60px;
+}
+
+.orders-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 30px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #e1e8e1;
+}
+
+.back-btn,
+.refresh-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #dce5dc;
+  background: #fff;
+  color: #164e49;
+  cursor: pointer;
+  border-radius: 7px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-width: 112px;
+  height: 42px;
+  padding: 0 15px;
+
+  background: #ffffff;
+  color: #164e49;
+
+  border: 1px solid #cbdcd3;
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+
+  &:hover:not(:disabled) {
+    background: #164e49;
+    color: #ffffff;
+    border-color: #164e49;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+.refresh-btn svg.spinning {
+  animation: refresh-spin 0.8s linear infinite;
+}
+
+@keyframes refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.header-title {
+  flex: 1;
+
+  h1 {
+    font-size: 25px;
+    margin: 0 0 5px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: #7a8980;
+    font-size: 13px;
+  }
+}
+
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.order-card {
+  background: #fff;
+  border: 1px solid #e5ebe5;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(30, 60, 45, 0.025);
+}
+
+.order-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 20px 22px;
+  background: #fafbf9;
+  border-bottom: 1px solid #edf0ed;
+}
+
+.order-label,
+.tracking-number-row span {
+  display: block;
+  color: #829087;
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.order-id {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.order-date {
+  display: block;
+  font-size: 12px;
+  color: #849087;
+  margin-top: 5px;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-transform: capitalize;
+
+  &.success {
+    background: #e7f3e9;
+    color: #277348;
+  }
+
+  &.pending {
+    background: #fff4df;
+    color: #a66b15;
+  }
+
+  &.shipping {
+    background: #e9f0fb;
+    color: #3465a1;
+  }
+
+  &.danger {
+    background: #fceaea;
+    color: #b33e3e;
+  }
+}
+
+.order-products {
+  padding: 5px 22px;
+}
+
+.order-product {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid #edf0ed;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  img {
+    width: 76px;
+    height: 76px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #f6f8f5;
+  }
+}
+
+.product-info {
+  flex: 1;
+  min-width: 0;
+
+  h3 {
+    margin: 0 0 5px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  p,
+  span {
+    margin: 4px 0;
+    display: block;
+    color: #7a8980;
+    font-size: 12px;
+  }
+}
+
+.product-price {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.tracking-section {
+  margin: 8px 22px 20px;
+  padding: 18px;
+  background: #f4f8f4;
+  border: 1px solid #dfe9df;
+  border-radius: 9px;
+}
+
+.tracking-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 17px;
+
+  h3 {
+    font-size: 14px;
+    margin: 0 0 4px;
+  }
+
+  p {
+    font-size: 12px;
+    margin: 0;
+    color: #718078;
+  }
+}
+
+.tracking-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #e3eee4;
+  color: #286b59;
+  font-size: 19px;
+}
+
+.tracking-number-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px;
+  background: #fff;
+  border: 1px solid #e4eae4;
+  border-radius: 7px;
+
+  strong {
+    font-size: 13px;
+    letter-spacing: 0.4px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.copy-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 8px 11px;
+  border: 1px solid #dce6dc;
+  border-radius: 6px;
+  background: #fff;
+  color: #286b59;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.track-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  margin-top: 13px;
+  padding: 12px;
+  background: #164e49;
+  color: #fff;
+  border: 0;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover {
+    background: #103d39;
+  }
+}
+
+.awaiting-dispatch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 5px 22px 18px;
+  padding: 12px;
+  border-radius: 7px;
+  background: #fff8e9;
+  color: #94671c;
+  font-size: 12px;
+}
+
+.order-address {
+  padding: 16px 22px;
+  border-top: 1px solid #edf0ed;
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    margin: 0 0 9px;
+  }
+
+  p {
+    color: #75837a;
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 4px 0;
+  }
+
+  strong {
+    color: #34483e;
+  }
+}
+
+.order-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 22px;
+  background: #fafbf9;
+  border-top: 1px solid #edf0ed;
+}
+
+.payment-info,
+.order-total {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  span {
+    color: #849087;
+    font-size: 11px;
+  }
+
+  strong {
+    font-size: 13px;
+    text-transform: capitalize;
+  }
+}
+
+.payment-info strong.paid {
+  color: #277348;
+}
+
+.order-total {
+  align-items: flex-end;
+
+  strong {
+    font-size: 17px;
+    color: #164e49;
+  }
+}
+
+.empty-orders,
+.orders-error,
+.orders-loading {
+  text-align: center;
+  padding: 75px 20px;
+}
+
+.empty-icon {
+  width: 75px;
+  height: 75px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #e9f0e9;
+  color: #286b59;
+  font-size: 30px;
+}
+
+.empty-orders {
+  h2 {
+    font-size: 20px;
+    margin: 0 0 8px;
+  }
+
+  p {
+    color: #849087;
+    font-size: 13px;
+    margin-bottom: 22px;
+  }
+}
+
+.shop-btn,
+.orders-error button {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 7px;
+  background: #164e49;
+  color: #fff;
+  text-decoration: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.orders-error {
+  color: #a33c3c;
+
+  i {
+    font-size: 30px;
+  }
+
+  p {
+    font-size: 13px;
+  }
+}
+
+.loading-spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 15px;
+  border: 3px solid #e0e9e0;
+  border-top-color: #286b59;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.orders-loading p {
+  font-size: 13px;
+  color: #7a8980;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .orders-page {
+    padding: 18px 12px 40px;
+  }
+
+  .orders-header {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .back-btn {
+    padding: 9px 10px;
+
+    span {
+      display: none;
+    }
+  }
+
+  .header-title h1 {
+    font-size: 20px;
+  }
+
+  .header-title p {
+    font-size: 11px;
+  }
+
+  .order-card-header {
+    padding: 15px 13px;
+    align-items: flex-start;
+  }
+
+  .order-products {
+    padding: 4px 13px;
+  }
+
+  .order-product {
+    gap: 10px;
+
+    img {
+      width: 62px;
+      height: 62px;
+    }
+  }
+
+  .product-info h3 {
+    font-size: 12px;
+  }
+
+  .product-price {
+    font-size: 12px;
+  }
+
+  .tracking-section {
+    margin: 8px 13px 15px;
+    padding: 13px;
+  }
+
+  .tracking-number-row {
+    padding: 10px;
+  }
+
+  .order-address {
+    padding: 14px 13px;
+  }
+
+  .order-card-footer {
+    padding: 14px 13px;
+  }
+
+  .status-badge {
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+}

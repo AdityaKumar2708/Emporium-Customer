@@ -1,1 +1,175 @@
-<p>settings works!</p>
+
+<div class="settings-page">
+
+  <div class="settings-header">
+  <button
+    type="button"
+    class="back-btn"
+    routerLink="/dashboard">
+    <span>←</span> Back to Dashboard
+  </button>
+
+  <div>
+    <span class="page-eyebrow">MY ACCOUNT</span>
+    <h1>Account Settings</h1>
+    <p>Manage your security and account preferences.</p>
+  </div>
+</div>
+
+  <div class="message success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <div class="message error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="settings-loading" *ngIf="isLoading">
+    Loading your settings...
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+
+    <!-- Password & Security -->
+    <section class="settings-card">
+      <div class="section-heading">
+        <div class="section-icon">
+          <span>♙</span>
+        </div>
+        <div>
+          <h2>Password & Security</h2>
+          <p>Keep your account secure.</p>
+        </div>
+      </div>
+
+      <div class="settings-item">
+        <div class="item-content">
+          <h3>Reset Password</h3>
+          <p>We'll send a password reset link to your registered email.</p>
+          <span class="account-email">{{ currentUser?.email }}</span>
+        </div>
+
+        <button type="button" class="outline-btn"
+          (click)="sendPasswordReset()"
+          [disabled]="isSendingReset">
+          {{ isSendingReset ? 'Sending...' : 'Send Reset Link' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Notifications -->
+    <section class="settings-card">
+      <div class="section-heading">
+        <div class="section-icon">
+          <span>♧</span>
+        </div>
+        <div>
+          <h2>Notifications</h2>
+          <p>Choose which emails you want to receive.</p>
+        </div>
+      </div>
+
+      <div class="settings-item">
+        <div class="item-content">
+          <h3>Order Updates</h3>
+          <p>Receive updates about order confirmation and delivery.</p>
+        </div>
+
+        <label class="toggle-switch">
+          <input type="checkbox"
+            [(ngModel)]="preferences.orderUpdates">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <div class="settings-item">
+        <div class="item-content">
+          <h3>Promotional Emails</h3>
+          <p>Receive offers, new collection announcements and promotions.</p>
+        </div>
+
+        <label class="toggle-switch">
+          <input type="checkbox"
+            [(ngModel)]="preferences.promotionalEmails">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Preferences -->
+    <!-- <section class="settings-card">
+      <div class="section-heading">
+        <div class="section-icon">
+          <span>◎</span>
+        </div>
+        <div>
+          <h2>Preferences</h2>
+          <p>Customize your shopping experience.</p>
+        </div>
+      </div>
+
+      <div class="settings-item language-item">
+        <div class="item-content">
+          <h3>Preferred Language</h3>
+          <p>Select your preferred account language.</p>
+        </div>
+
+        <select name="language"
+          [(ngModel)]="preferences.language">
+          <option value="English">English</option>
+          <option value="Hindi">Hindi</option>
+        </select>
+      </div>
+
+      <div class="settings-footer">
+        <button type="button" class="save-btn"
+          (click)="savePreferences()"
+          [disabled]="isSaving">
+          {{ isSaving ? 'Saving...' : 'Save Preferences' }}
+        </button>
+      </div>
+    </section> -->
+
+    <!-- Privacy & Account -->
+    <section class="settings-card">
+      <div class="section-heading">
+        <div class="section-icon">
+          <span>◇</span>
+        </div>
+        <div>
+          <h2>Privacy & Account</h2>
+          <p>Manage your account access.</p>
+        </div>
+      </div>
+
+      <div class="settings-item">
+        <div class="item-content">
+          <h3>Registered Email</h3>
+          <p>Your account is associated with this email address.</p>
+          <span class="account-email">{{ currentUser?.email }}</span>
+        </div>
+        <span class="read-only-label">Verified by account</span>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <div class="settings-item">
+        <div class="item-content">
+          <h3>Logout</h3>
+          <p>Sign out of your THE EMPORIUM account on this device.</p>
+        </div>
+
+        <button type="button" class="logout-btn"
+          (click)="logout()">
+          Logout
+        </button>
+      </div>
+
+      <div class="settings-divider"></div>
+    </section>
+
+  </ng-container>
+
+</div>

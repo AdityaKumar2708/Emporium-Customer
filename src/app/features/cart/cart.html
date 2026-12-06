@@ -1,0 +1,182 @@
+<div class="cart-page">
+
+  <!-- Header -->
+  <header class="cart-header">
+
+    <button type="button" class="back-button" (click)="goBack()" aria-label="Go back">
+
+      <span class="back-arrow">←</span>
+      <span>Back</span>
+
+    </button>
+
+    <div class="cart-heading">
+      <h1>My Cart</h1>
+      <p>
+        {{ itemCount }} {{ itemCount === 1 ? 'item' : 'items' }} in your bag
+      </p>
+    </div>
+
+  </header>
+
+  <!-- Empty Cart -->
+  <section class="empty-cart" *ngIf="isCartEmpty">
+
+    <div class="empty-cart-icon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M5 8h14l-1 13H6L5 8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        <path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+    </div>
+
+    <h2>Your cart is empty</h2>
+    <p>Looks like you haven't added anything to your cart yet.</p>
+
+    <button type="button" class="continue-shopping-btn" (click)="continueShopping()">
+      Explore Collections
+    </button>
+
+  </section>
+
+  <!-- Cart Content -->
+  <div class="cart-content" *ngIf="!isCartEmpty">
+
+    <section class="cart-items-section">
+
+      <div class="cart-section-heading">
+        <h2>Shopping Items</h2>
+        <span>{{ itemCount }} items</span>
+      </div>
+
+      <div class="cart-items-list">
+
+        <article class="cart-item" *ngFor="let item of cartItems; let i = index">
+
+          <!-- Product Image -->
+          <div class="cart-item-image">
+
+            <img [src]="item.image || 'assets/images/product-placeholder.png'" [alt]="item.name"
+              (error)="onImageError($event)">
+
+          </div>
+
+          <!-- Product Details -->
+          <div class="cart-item-details">
+
+            <span class="cart-item-brand" *ngIf="item.brand">
+              {{ item.brand }}
+            </span>
+
+            <h3>{{ item.name }}</h3>
+
+            <p class="cart-item-variant" *ngIf="getVariantDetails(item)">
+              {{ getVariantDetails(item) }}
+            </p>
+
+            <p class="cart-item-sku" *ngIf="item.sku">
+              SKU: {{ item.sku }}
+            </p>
+
+            <div class="mobile-item-price">
+              {{ formatPrice(item.price) }}
+            </div>
+
+          </div>
+
+          <!-- Quantity Controls -->
+          <div class="cart-item-quantity">
+
+            <span class="item-label">Quantity</span>
+
+            <div class="quantity-control">
+
+              <button type="button" (click)="decreaseQuantity(i)" [disabled]="item.quantity <= 1"
+                aria-label="Decrease quantity">
+                −
+              </button>
+
+              <span>{{ item.quantity }}</span>
+
+              <button type="button" (click)="increaseQuantity(i)" aria-label="Increase quantity">
+                +
+              </button>
+
+            </div>
+
+          </div>
+
+          <!-- Price -->
+          <div class="cart-item-price">
+
+            <span class="item-label">Total</span>
+            <strong>{{ getItemTotal(item) }}</strong>
+
+          </div>
+
+          <!-- Remove -->
+          <button type="button" class="remove-item-btn" (click)="removeItem(i)" aria-label="Remove product">
+
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3" stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+
+            <span>Remove</span>
+
+          </button>
+
+        </article>
+
+      </div>
+
+      <button type="button" class="continue-shopping-link" (click)="continueShopping()">
+
+        ← Continue Shopping
+
+      </button>
+
+    </section>
+
+    <!-- Order Summary -->
+    <aside class="cart-summary">
+
+      <h2>Order Summary</h2>
+
+      <div class="summary-row">
+        <span>Total Items</span>
+        <strong>{{ itemCount }}</strong>
+      </div>
+
+      <div class="summary-row">
+        <span>Subtotal</span>
+        <strong>{{ formattedSubtotal }}</strong>
+      </div>
+
+      <div class="summary-divider"></div>
+
+      <div class="summary-total">
+        <span>Total Amount</span>
+        <strong>{{ formattedTotal }}</strong>
+      </div>
+
+      <p class="summary-note">
+        Shipping charges and applicable taxes, if any, will be calculated at checkout.
+      </p>
+
+      <button type="button" class="buy-all-btn" (click)="buyAll()" [disabled]="isCartEmpty">
+
+        Proceed to Checkout
+        <span>→</span>
+
+      </button>
+
+      <div class="secure-checkout">
+        <span>✓</span>
+        Secure Checkout
+      </div>
+
+    </aside>
+
+  </div>
+
+</div>

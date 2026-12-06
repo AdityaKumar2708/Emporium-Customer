@@ -1,0 +1,122 @@
+<div class="collection-page">
+
+  <!-- Page Header -->
+  <section class="collection-header">
+    <div class="collection-breadcrumb">
+      <a routerLink="/dashboard">Home</a>
+      <span>/</span>
+      <span>Collections</span>
+    </div>
+
+    <h1>Our Collections</h1>
+    <p>Explore our complete range of creative supplies and products.</p>
+  </section>
+
+  <!-- Loading -->
+  <div class="collection-loading" *ngIf="isLoading">
+    <div class="loading-spinner"></div>
+    <p>Loading collections...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="collection-error" *ngIf="!isLoading && errorMessage">
+    <p>{{ errorMessage }}</p>
+    <button type="button" (click)="loadProducts()">Try Again</button>
+  </div>
+
+  <!-- Category Sections -->
+  <ng-container *ngIf="!isLoading && !errorMessage">
+
+    <section class="category-section" *ngFor="let category of categories; trackBy: trackByCategory"
+      [id]="category.slug">
+
+      <div class="category-heading">
+        <div>
+          <span class="category-eyebrow">THE EMPORIUM COLLECTION</span>
+          <h2>{{ category.name }}</h2>
+          <p>
+            {{ category.products.length }}
+            {{ category.products.length === 1 ? 'product' : 'products' }}
+            available
+          </p>
+        </div>
+      </div>
+
+      <!-- Products -->
+      <div class="collection-product-grid" *ngIf="category.products.length">
+
+        <article class="collection-product-card" *ngFor="let product of category.products; trackBy: trackByProduct"
+          (click)="openProduct(product)" tabindex="0" role="link" (keydown.enter)="openProduct(product)">
+
+          <div class="product-image-wrapper">
+            <img [src]="getProductImage(product) || 'assets/images/product-placeholder.png'" [alt]="product.name"
+              loading="lazy" (error)="onImageError($event)" />
+
+            <span class="product-category-tag">
+              {{ category.name }}
+            </span>
+          </div>
+
+          <div class="product-card-content">
+
+            <span class="product-brand" *ngIf="product.brand">
+              {{ product.brand }}
+            </span>
+
+            <h3>{{ product.name }}</h3>
+
+            <div class="product-price">
+              {{ getProductPrice(product) }}
+            </div>
+
+            <div class="product-actions" (click)="$event.stopPropagation()">
+
+              <!-- Variant Product -->
+              <button *ngIf="hasVariants(product)" type="button" class="select-options-btn"
+                (click)="openProduct(product)">
+                Select Options
+              </button>
+
+              <!-- Non-variant Product -->
+              <ng-container *ngIf="!hasVariants(product)">
+
+                <div class="quantity-control" *ngIf="getCartQuantity(product.id) > 0">
+
+                  <button type="button" (click)="decreaseQuantity(product)">
+                    −
+                  </button>
+
+                  <span>{{ getCartQuantity(product.id) }}</span>
+
+                  <button type="button" (click)="increaseQuantity(product)">
+                    +
+                  </button>
+                </div>
+
+                <button *ngIf="getCartQuantity(product.id) === 0" type="button" class="add-to-cart-btn"
+                  (click)="addToCart(product)">
+                  Add to Cart
+                </button>
+
+                <button type="button" class="buy-now-btn" (click)="buyNow(product)">
+                  Buy Now
+                </button>
+
+              </ng-container>
+
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- Empty Category -->
+      <div class="category-empty" *ngIf="!category.products.length">
+        <p>No products available in this collection yet.</p>
+      </div>
+
+    </section>
+
+  </ng-container>
+
+</div>

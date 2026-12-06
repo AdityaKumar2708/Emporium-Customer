@@ -1,0 +1,204 @@
+<div class="checkout-page">
+  <header class="checkout-header">
+    <button class="back-btn" type="button" (click)="goBack()">
+      ← Back
+    </button>
+    <h1>Checkout</h1>
+    <span class="secure-label">Secure Checkout</span>
+  </header>
+
+  <div class="checkout-layout" *ngIf="!loading">
+    <main class="checkout-main">
+
+      <!-- Delivery Address -->
+      <section class="checkout-card">
+        <div class="section-heading">
+          <div>
+            <span class="step-number">1</span>
+            <h2>Delivery Address</h2>
+          </div>
+
+          <button type="button" class="text-btn" (click)="openAddressForm()">
+            + Add Address
+          </button>
+        </div>
+
+        <div class="address-list" *ngIf="addresses.length">
+          <div class="address-option" *ngFor="let address of addresses"
+            [class.selected]="selectedAddressId === address.id" (click)="selectAddress(address.id)">
+            <input type="radio" name="deliveryAddress" [checked]="selectedAddressId === address.id"
+              (click)="$event.stopPropagation()" (change)="selectAddress(address.id)" />
+
+            <div class="address-details">
+              <div class="address-title">
+                <strong>{{ address.fullName }}</strong>
+                <span *ngIf="address.isDefault" class="default-tag">
+                  DEFAULT
+                </span>
+              </div>
+
+              <p>{{ address.house }}, {{ address.area }}</p>
+              <p>
+                {{ address.city }}, {{ address.state }} -
+                {{ address.pincode }}
+              </p>
+              <p>Phone: {{ address.phoneNumber }}</p>
+            </div>
+
+            <button type="button" class="edit-btn" (click)="openAddressForm(address); $event.stopPropagation()">
+              Edit
+            </button>
+          </div>
+        </div>
+
+        <div class="empty-address" *ngIf="!addresses.length">
+          <p>No saved delivery address found.</p>
+          <button type="button" class="primary-btn" (click)="openAddressForm()">
+            Add Delivery Address
+          </button>
+        </div>
+
+        <!-- Address Form -->
+        <div class="address-form" *ngIf="showAddressForm">
+          <h3>{{ editingAddressId ? 'Edit Address' : 'Add New Address' }}</h3>
+
+          <div class="form-grid">
+            <label>
+              Full Name
+              <input type="text" [value]="addressForm.fullName"
+                (input)="addressForm.fullName = $any($event.target).value" placeholder="Enter full name" />
+            </label>
+
+            <label>
+              Phone Number
+              <input type="tel" maxlength="10" [value]="addressForm.phoneNumber"
+                (input)="addressForm.phoneNumber = $any($event.target).value" placeholder="10-digit mobile number" />
+            </label>
+
+            <label class="full-width">
+              House / Building / Street
+              <input type="text" [value]="addressForm.house" (input)="addressForm.house = $any($event.target).value"
+                placeholder="House number, building, street" />
+            </label>
+
+            <label class="full-width">
+              Area / Locality
+              <input type="text" [value]="addressForm.area" (input)="addressForm.area = $any($event.target).value"
+                placeholder="Area or locality" />
+            </label>
+
+            <label>
+              City
+              <input type="text" [value]="addressForm.city" (input)="addressForm.city = $any($event.target).value"
+                placeholder="City" />
+            </label>
+
+            <label>
+              State
+              <input type="text" [value]="addressForm.state" (input)="addressForm.state = $any($event.target).value"
+                placeholder="State" />
+            </label>
+
+            <label>
+              Pincode
+              <input type="text" maxlength="6" [value]="addressForm.pincode"
+                (input)="addressForm.pincode = $any($event.target).value" placeholder="6-digit pincode" />
+            </label>
+          </div>
+
+          <label class="default-checkbox">
+            <input type="checkbox" [checked]="addressForm.makeDefault"
+              (change)="addressForm.makeDefault = $any($event.target).checked" />
+            Make this my default address
+          </label>
+
+          <div class="form-actions">
+            <button type="button" class="cancel-btn" (click)="closeAddressForm()">
+              Cancel
+            </button>
+
+            <button type="button" class="primary-btn" [disabled]="savingAddress" (click)="saveAddress()">
+              {{ savingAddress ? 'Saving...' : 'Save Address' }}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Order Items -->
+      <section class="checkout-card">
+        <div class="section-heading">
+          <div>
+            <span class="step-number">2</span>
+            <h2>Order Items</h2>
+          </div>
+          <span class="item-count">{{ items.length }} products</span>
+        </div>
+
+        <div class="checkout-item" *ngFor="let item of items">
+          <img [src]="item.image || 'assets/images/placeholder.png'" [alt]="item.name" />
+
+          <div class="item-info">
+            <h3>{{ item.name }}</h3>
+
+            <p *ngIf="item.brand">{{ item.brand }}</p>
+            <p *ngIf="item.variantName">{{ item.variantName }}</p>
+
+            <p *ngIf="item.options">
+              <span *ngFor="let option of (item.options | keyvalue)">
+                {{ option.key }}: {{ option.value }}
+              </span>
+            </p>
+
+            <span>Quantity: {{ item.quantity }}</span>
+          </div>
+
+          <strong class="item-price">
+            ₹{{ (item.price * item.quantity).toFixed(2) }}
+          </strong>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Price Summary -->
+    <aside class="checkout-summary">
+      <h2>Price Details</h2>
+
+      <div class="price-row">
+        <span>Subtotal ({{ items.length }} products)</span>
+        <span>₹{{ subtotal.toFixed(2) }}</span>
+      </div>
+
+      <div class="price-row">
+        <span>Delivery Fee</span>
+        <span>₹{{ deliveryCharge.toFixed(2) }}</span>
+      </div>
+
+      <div class="price-divider"></div>
+
+      <div class="price-row total-row">
+        <strong>Total Amount</strong>
+        <strong>₹{{ total.toFixed(2) }}</strong>
+      </div>
+
+      <button type="button" class="pay-btn" [disabled]="!isAddressValid || !items.length || processingPayment"
+        (click)="payAndPlaceOrder()">
+
+        {{
+        processingPayment
+        ? 'Processing Payment...'
+        : 'Pay ₹' + total.toFixed(2) + ' & Place Order'
+        }}
+
+      </button>
+
+      <p class="payment-note">
+        Your order will be confirmed after successful payment.
+      </p>
+    </aside>
+  </div>
+
+  <div class="checkout-loading" *ngIf="loading">
+    Loading checkout...
+  </div>
+</div>

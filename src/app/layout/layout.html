@@ -1,0 +1,169 @@
+<div class="store-layout" [class.sidebar-collapsed]="isSidebarCollapsed" (document:click)="closeAccountMenu()">
+
+  <!-- Floating Top Navbar -->
+  <header class="top-navbar">
+
+    <button class="sidebar-toggle" type="button" (click)="toggleSidebar()" aria-label="Toggle sidebar">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <a routerLink="/dashboard" class="navbar-brand">
+      THE EMPORIUM
+    </a>
+
+    <div class="navbar-actions">
+
+      <button class="icon-button" type="button" aria-label="Search">
+        <svg viewBox="0 0 24 24">
+          <circle cx="10.8" cy="10.8" r="7"></circle>
+          <path d="m16 16 5 5"></path>
+        </svg>
+      </button>
+
+
+      <div class="account-menu">
+        <button class="icon-button" type="button" aria-label="Account" (click)="toggleAccountMenu($event)">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="9" r="3"></circle>
+            <path d="M6.8 18c1.2-2.4 3-3.5 5.2-3.5s4 1.1 5.2 3.5"></path>
+          </svg>
+        </button>
+
+
+        <div class="account-dropdown" *ngIf="isAccountMenuOpen">
+
+          <!-- Logged-in user -->
+          <ng-container *ngIf="isLoggedIn; else guestMenu">
+            <a routerLink="/profile" (click)="closeAccountMenu()">
+              My Account
+            </a>
+
+            <a routerLink="/orders" (click)="closeAccountMenu()">
+              My Orders
+            </a>
+
+            <a routerLink="/addresses" (click)="closeAccountMenu()">
+              My Addresses
+            </a>
+
+            <a routerLink="/settings" (click)="closeAccountMenu()">
+              Settings
+            </a>
+          </ng-container>
+
+          <!-- Guest user -->
+          <ng-template #guestMenu>
+            <a routerLink="/login" (click)="closeAccountMenu()">
+              Login
+            </a>
+
+            <a routerLink="/register" (click)="closeAccountMenu()">
+              Register
+            </a>
+          </ng-template>
+
+        </div>
+
+      </div>
+
+
+      <button class="icon-button cart-button" type="button" routerLink="/cart" aria-label="Shopping bag">
+
+        <svg viewBox="0 0 24 24">
+          <path d="M5 8h14l-1 13H6L5 8Z"></path>
+          <path d="M9 8V6a3 3 0 0 1 6 0v2"></path>
+        </svg>
+
+        <span class="cart-counter" *ngIf="cartCount > 0">
+          {{ cartCount > 99 ? '99+' : cartCount }}
+        </span>
+
+      </button>
+
+    </div>
+  </header>
+
+  <!-- Mobile Overlay -->
+  <div class="sidebar-overlay" [class.show]="isSidebarOpen" (click)="closeSidebar()">
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" [class.open]="isSidebarOpen">
+
+    <div class="sidebar-brand">
+      <a routerLink="/dashboard" (click)="closeSidebar()">
+        THE EMPORIUM
+      </a>
+      <span>Customer Store</span>
+    </div>
+
+    <nav class="sidebar-nav">
+
+      <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link"
+        (click)="closeSidebar()">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </a>
+
+      <a routerLink="/bestsellers" routerLinkActive="active" class="nav-link" (click)="closeSidebar()">
+        <span class="nav-icon">★</span>
+        <span>Bestseller</span>
+      </a>
+
+      <div class="collection-menu">
+
+        <button class="nav-link collection-toggle" type="button" (click)="toggleCollections()">
+
+          <span class="nav-icon">▤</span>
+          <span>Collections</span>
+          <span class="arrow" [class.rotated]="isCollectionsOpen">⌄</span>
+        </button>
+
+
+        <div class="collection-list" *ngIf="isCollectionsOpen">
+
+          <a *ngFor="let category of collections" [routerLink]="['/collections']"
+            [queryParams]="{ category: category.slug }" routerLinkActive="active" class="collection-link"
+            (click)="closeSidebar()">
+
+            {{ category.name }}
+
+          </a>
+
+        </div>
+
+
+      </div>
+
+      <a routerLink="/about" routerLinkActive="active" class="nav-link" (click)="closeSidebar()">
+        <span class="nav-icon">ⓘ</span>
+        <span>About Us</span>
+      </a>
+
+      <a routerLink="/blogs" routerLinkActive="active" class="nav-link" (click)="closeSidebar()">
+        <span class="nav-icon">▧</span>
+        <span>Blogs</span>
+      </a>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+      <button class="logout-button" type="button" (click)="logout()">
+        <span class="nav-icon">↪</span>
+        <span>Logout</span>
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="page-content">
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+
+</div>
