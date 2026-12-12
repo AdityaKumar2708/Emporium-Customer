@@ -10,9 +10,13 @@ import {
   updateDoc,
   writeBatch
 } from 'firebase/firestore';
-import { auth, db } from '../../core/services/firebase';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import {
+  auth,
+  db,
+  functions
+} from '../../core/services/firebase';
 
+import { httpsCallable } from 'firebase/functions';
 interface CheckoutItem {
   productId: string;
   name: string;
@@ -49,7 +53,6 @@ export class Checkout implements OnInit {
 
   processingPayment = false;
 
-private readonly functions = getFunctions();
 private checkoutType: 'single' | 'cart' = 'single';
   items: CheckoutItem[] = [];
   addresses: CustomerAddress[] = [];
@@ -135,7 +138,15 @@ private checkoutType: 'single' | 'cart' = 'single';
   }
 
   async loadAddresses(): Promise<void> {
-    const user = auth.currentUser;
+  // Wait until Firebase restores the saved authentication session.
+  await auth.authStateReady();
+
+  const user = auth.currentUser;
+
+  if (!user) {
+    await this.router.navigate(['/login']);
+    return;
+  }
     if (!user) {
       void this.router.navigate(['/login']);
       return;
@@ -317,7 +328,7 @@ this.cdr.detectChanges();
     await this.loadRazorpayScript();
 
     // Create Razorpay order through Firebase Cloud Function
-    const createOrder = httpsCallable(this.functions, 'createRazorpayOrder');
+    const createOrder = httpsCallable(functions, 'createRazorpayOrder');
 
     const result: any = await createOrder({
       checkoutType: this.checkoutType,
@@ -431,9 +442,9 @@ private async verifyPayment(
 ): Promise<void> {
   try {
     const verifyPayment = httpsCallable(
-      this.functions,
-      'verifyRazorpayPayment'
-    );
+  functions,
+  'verifyRazorpayPayment'
+);
 
     const result: any = await verifyPayment({
       razorpayOrderId,

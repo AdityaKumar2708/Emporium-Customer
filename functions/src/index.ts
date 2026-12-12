@@ -165,8 +165,12 @@ async function calculateServerTotal(
  */
 export const createRazorpayOrder = onCall(
   {
-    secrets: [RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET]
-  },
+  secrets: [RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET],
+  cors: [
+    "http://localhost:4200",
+    "http://10.143.157.94:4200"
+  ]
+},
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Please log in first.");
@@ -202,6 +206,12 @@ export const createRazorpayOrder = onCall(
     }
 
     try {
+
+      console.log('RAZORPAY CONFIG CHECK:', {
+  keyIdPrefix: RAZORPAY_KEY_ID.value().slice(0, 12),
+  keySecretLength: RAZORPAY_KEY_SECRET.value().length,
+  isTestKey: RAZORPAY_KEY_ID.value().startsWith('rzp_test_')
+});
       const razorpay = getRazorpay();
 
       const razorpayOrder = await razorpay.orders.create({
@@ -237,14 +247,22 @@ export const createRazorpayOrder = onCall(
         amount: amountInPaise,
         currency: "INR"
       };
-    } catch (error) {
-      console.error("Razorpay order creation error:", error);
+    } catch (error: any) {
+  console.error("RAZORPAY_ORDER_ERROR:", {
+    message: error?.message,
+    statusCode: error?.statusCode,
+    description: error?.error?.description,
+    code: error?.error?.code,
+    stack: error?.stack
+  });
 
-      throw new HttpsError(
-        "internal",
-        "Unable to create payment order. Please try again."
-      );
-    }
+  throw new HttpsError(
+    "internal",
+    error?.error?.description ||
+    error?.message ||
+    "Unable to create payment order."
+  );
+}
   }
 );
 
@@ -253,8 +271,12 @@ export const createRazorpayOrder = onCall(
  */
 export const verifyRazorpayPayment = onCall(
   {
-    secrets: [RAZORPAY_KEY_SECRET]
-  },
+  secrets: [RAZORPAY_KEY_SECRET],
+  cors: [
+    "http://localhost:4200",
+    "http://10.143.157.94:4200"
+   ]
+},
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Please log in first.");

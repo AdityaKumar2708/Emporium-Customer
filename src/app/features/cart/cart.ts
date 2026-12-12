@@ -180,10 +180,37 @@ export class Cart implements OnInit {
     void this.router.navigate(['/collections']);
   }
 
-  buyAll(): void {
-    if (this.isCartEmpty) return;
+  
+buyAll(): void {
+  if (this.isCartEmpty) return;
 
-    this.saveCart();
-    void this.router.navigate(['/checkout']);
-  }
+  // Save latest cart data.
+  this.saveCart();
+
+  // Prepare checkout data for the Checkout component.
+  const checkoutDraft = {
+    type: 'cart',
+    items: this.cartItems.map(item => ({
+      productId: item.productId,
+      name: item.name,
+      brand: item.brand || '',
+      image: item.image || '',
+      variantId: item.variantId || '',
+      variantName: item.variantName || '',
+      options: item.options || {},
+      sku: item.sku || '',
+      price: Number(item.price),
+      quantity: Number(item.quantity)
+    }))
+  };
+
+  sessionStorage.setItem(
+    'emporium_checkout_draft',
+    JSON.stringify(checkoutDraft)
+  );
+
+  // Navigate to Checkout.
+  void this.router.navigate(['/checkout']);
+}
+
 }

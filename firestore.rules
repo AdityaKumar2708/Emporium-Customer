@@ -1,0 +1,171 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ADMIN
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'noor23052712@gmail.com';
+    }
+
+    // EMPLOYEE
+    function isEmployee() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/employees/$(request.auth.uid))
+        && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.active == true;
+    }
+
+    function hasProductPermission(permission) {
+      return isEmployee()
+        && get(/databases/$(database)/documents/employees/$(request.auth.uid))
+          .data.get('permissions', {})
+          .get('products', {})
+          .get(permission, false) == true;
+    }
+
+    function hasCustomerPermission(permission) {
+      return isEmployee()
+        && get(/databases/$(database)/documents/employees/$(request.auth.uid))
+          .data.get('permissions', {})
+          .get('customers', {})
+          .get(permission, false) == true;
+    }
+
+    function canViewCustomerDetails() {
+      return isAdmin()
+        || hasCustomerPermission('viewDetails')
+        || hasCustomerPermission('manage');
+    }
+
+    function canManageCustomers() {
+      return isAdmin() || hasCustomerPermission('manage');
+    }
+
+    // CUSTOMER PROFILES
+    match /customers/{userId} {
+
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'fullName',
+          'email',
+          'phoneNumber',
+          'phoneVerified',
+          'address',
+          'accountStatus',
+          'createdAt',
+          'updatedAt'
+        ]);
+
+      allow read: if canViewCustomerDetails()
+        || (request.auth != null && request.auth.uid == userId);
+
+      allow update: if (
+        canManageCustomers()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'followUpStatus',
+            'adminNotes',
+            'updatedAt'
+          ])
+      ) || (
+        request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'fullName',
+            'phoneNumber',
+            'address',
+            'updatedAt',
+            'addressBookMigrated'
+          ])
+      );
+
+      allow delete: if false;
+
+      // CUSTOMER ADDRESSES
+      match /addresses/{addressId} {
+        allow read, create, update, delete:
+          if request.auth != null
+          && request.auth.uid == userId;
+      }
+
+      // CUSTOMER SETTINGS
+      match /settings/{settingId} {
+        allow read, write:
+          if request.auth != null
+          && request.auth.uid == userId
+          && settingId == 'preferences';
+      }
+    }
+
+    // CUSTOMER ACTIVITIES
+    match /customerActivities/{activityId} {
+      allow read: if canViewCustomerDetails();
+      allow write: if false;
+    }
+
+    // APP SETTINGS
+    match /appSettings/{documentId} {
+      allow read: if isAdmin()
+        || isEmployee()
+        || documentId == 'store';
+
+      allow write: if isAdmin();
+    }
+
+    // EMPLOYEE PROFILES
+    match /employees/{employeeId} {
+      allow read: if isAdmin()
+        || (request.auth != null && request.auth.uid == employeeId);
+
+      allow create, update, delete: if isAdmin();
+    }
+
+    // CATEGORIES
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // PRODUCTS
+    match /products/{productId} {
+      allow read: if true;
+
+      allow create, update, delete: if isAdmin()
+        || hasProductPermission('manage');
+    }
+
+    match /orders/{orderId} {
+  allow read: if isAdmin()
+    || (
+      request.auth != null
+      && request.auth.uid == resource.data.userId
+    );
+
+  allow update: if isAdmin()
+  && request.resource.data.diff(resource.data)
+    .affectedKeys()
+    .hasOnly([
+      'orderStatus',
+      'acceptedAt',
+      'acceptedBy',
+      'rejectedAt',
+      'packedAt',
+      'shippedAt',
+      'shipping',
+      'cancelledAt',
+      'cancellationReason',
+      'updatedAt'
+    ]);
+
+  allow create, delete: if false;
+}
+  }
+}

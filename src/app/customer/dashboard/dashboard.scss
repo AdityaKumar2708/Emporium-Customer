@@ -1647,7 +1647,7 @@ a {
 
 /* Store Marquee */
 .store-marquee {
-  width: 100%;
+  width: 100vw;
   overflow: hidden;
   background: #f7f4ec;
   color: #59453f;
@@ -2528,12 +2528,36 @@ a {
   }
 
   .category-tile-grid {
-    grid-template-columns: 1fr
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: calc(50% - 50vw) !important;
+    padding: 0 !important;
+    gap: 14px !important;
+
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .category-tile {
+    flex: 0 0 72vw !important;
+    width: 72vw !important;
+    min-width: 72vw !important;
+    min-height: 240px !important;
+    scroll-snap-align: start;
+    box-sizing: border-box;
   }
 
   .category-tile-large {
-    grid-column: auto;
-    min-height: 240px
+    min-height: 240px !important;
   }
 
   .category-tile {
@@ -2549,13 +2573,48 @@ a {
     height: 250px
   }
 
+  .noor-gallery-section {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: calc(50% - 50vw) !important;
+    padding: 48px 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .noor-gallery-section .section-heading {
+    padding: 0 16px !important;
+  }
+
   .noor-gallery-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px
+    display: flex !important;
+    flex-flow: row nowrap !important;
+
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 14px !important;
+
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+
+    &::-webkit-scrollbar {
+      display: none !important;
+    }
   }
 
   .noor-gallery-item {
-    height: 210px
+    flex: 0 0 100vw !important;
+    width: 100vw !important;
+    min-width: 100vw !important;
+    height: 300px !important;
+    border-radius: 0 !important;
+    scroll-snap-align: start !important;
   }
 
   .emporium-contact-strip {
@@ -2584,10 +2643,7 @@ a {
   }
 }
 
-/* =========================================================
-   THE EMPORIUM — PRISM-INSPIRED HORIZONTAL HEADER
-   The former hamburger menu and side navigation are removed.
-========================================================= */
+
 :host {
   display: block;
 }
@@ -3145,37 +3201,61 @@ a {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .shop-collections-section {
-    padding: 28px 14px 14px;
+    width: 100%;
+    padding: 28px 0 20px !important;
+    margin: 0;
+    overflow: hidden;
   }
 
-  .shop-collections-heading h2 {
-    margin-bottom: 22px;
+  .shop-collections-heading {
+    padding: 0 15px;
+    margin-bottom: 24px;
   }
 
   .shop-collections-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 22px;
-    column-gap: 12px;
+    width: 100% !important;
+    padding: 0 15px 12px !important;
+    gap: 12px;
+    grid-auto-columns: 30% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x mandatory;
   }
 
-  .shop-collection-image {
-    width: 78px;
-    height: 78px;
-    border-radius: 13px;
-  }
-
-  .shop-collection-card {
-    font-size: 12px;
-  }
+  /* Trending Products - Horizontal Swipe on Mobile */
 
   .feature-products-section {
-    padding: 24px 14px 38px;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow: hidden;
   }
 
   .emporium-product-grid {
-    gap: 12px;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 14px !important;
+    width: 100%;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 0 14px 16px !important;
+    box-sizing: border-box;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none !important;
+    }
+  }
+
+  .emporium-product-card {
+    flex: 0 0 calc((100vw - 42px) / 2) !important;
+    width: calc((100vw - 42px) / 2) !important;
+    min-width: 0 !important;
+    scroll-snap-align: start;
   }
 }
 
@@ -3361,26 +3441,93 @@ a {
   }
 }
 
-/* Mobile: 1.5 cards visible, swipe horizontally */
+/* MOBILE SHOP COLLECTIONS - HORIZONTAL SCROLL */
+
+/* MOBILE SHOP COLLECTIONS - SIDE SPACING FIX */
+
+/* MOBILE SHOP COLLECTIONS - PRISM STYLE */
+
 @media (max-width: 600px) {
+
   .shop-collections-section {
-    padding: 35px 16px 20px;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 28px 0 20px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
   }
+
+  .shop-collections-heading {
+    padding: 0 16px !important;
+    margin-bottom: 24px !important;
+  }
+
+  /* Horizontal Collection Carousel */
 
   .shop-collections-grid {
-    grid-auto-columns: 64%;
-    gap: 12px;
-    overflow-x: auto !important;
-    padding-bottom: 14px;
-  }
+    display: grid !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: 32% !important;
+    grid-template-columns: none !important;
 
-  .shop-collection-image {
-    width: 100%;
-    aspect-ratio: 1 / 1;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+
+    padding: 0 15px 12px !important;
+    box-sizing: border-box !important;
+
+    gap: 28px !important;
+
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none !important;
+    }
   }
 
   .shop-collection-card {
-    font-size: 12px;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    text-align: center;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+  }
+
+  .shop-collection-image {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+
+    border: none !important;
+    border-radius: 18px !important;
+    overflow: hidden;
+  }
+
+  .shop-collection-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .shop-collection-card h3,
+  .shop-collection-card p {
+    margin-top: 12px;
+    text-align: center;
   }
 }
 
@@ -3393,4 +3540,249 @@ a {
     width: 0;
     height: 0;
   }
+}
+
+/* =====================================
+   PRODUCT CARD VISUAL FIX
+===================================== */
+
+.emporium-product-card {
+  background: #ffffff;
+  border: 1px solid #eee9e3;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 3px 12px rgba(40, 35, 30, 0.045);
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.emporium-product-card:hover {
+  transform: translateY(-5px);
+  border-color: #ded4ca;
+  box-shadow: 0 12px 28px rgba(40, 35, 30, 0.10);
+}
+
+.emporium-product-image {
+  border-radius: 10px;
+  background: #f3f0ec;
+}
+
+.emporium-product-info {
+  padding: 13px 12px 16px;
+}
+
+.emporium-product-info h3 {
+  color: #263d38;
+  font-weight: 500;
+}
+
+.emporium-product-info p {
+  color: #164e49;
+  font-weight: 600;
+}
+
+/* PRODUCT CARD IMAGE WIDTH FIX */
+
+.emporium-product-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #eee9e3;
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+.emporium-product-card .emporium-product-image {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  flex: 0 0 auto;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: #f3f0ec;
+}
+
+.emporium-product-card .emporium-product-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.emporium-product-card .emporium-product-info {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 12px 16px;
+}
+
+/* MOBILE HERO - PRISM RIBBONS STYLE */
+
+@media (max-width: 768px) {
+
+  .emporium-home .hero-banner-section {
+    width: 100% !important;
+    margin: 8px 0 0 !important;
+    padding: 0 30px !important;
+    box-sizing: border-box;
+  }
+
+  .emporium-home .hero-banner-section picture.hero-banner {
+    display: block;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1.13 / 1;
+    overflow: hidden;
+    border-radius: 24px;
+  }
+
+  .emporium-home .hero-banner-section picture.hero-banner img {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: 1.13 / 1;
+    object-fit: cover !important;
+    object-position: center;
+    border-radius: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .emporium-home .hero-banner-section {
+    width: calc(100% - 30px) !important;
+    max-width: none !important;
+    margin: 8px 15px 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    box-sizing: border-box;
+    border-radius: 22px;
+    overflow: hidden;
+  }
+
+  .emporium-home .hero-banner-section picture.hero-banner {
+    width: 100% !important;
+    aspect-ratio: 1.13 / 1;
+    height: auto !important;
+    display: block;
+  }
+
+  .emporium-home .hero-banner-section picture.hero-banner img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .category-chip-list {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: calc(50% - 50vw) !important;
+    padding: 0 !important;
+    gap: 12px !important;
+
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .category-chip-list a {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+}
+
+.announcement-bar {
+  width: 100%;
+  min-height: 42px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  line-height: 1.5;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 100;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .announcement-bar {
+    min-height: 38px;
+    padding: 9px 12px;
+    font-size: 11px;
+    letter-spacing: 0.4px;
+  }
+}
+
+/* CATEGORY CAROUSEL - MOBILE EDGE TO EDGE */
+@media (max-width: 600px) {
+
+  .catalogue-category,
+  .emporium-category-section {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  .catalogue-category .emporium-product-card,
+  .emporium-category-section .emporium-product-card {
+    flex: 0 0 calc((100vw - 44px) / 2) !important;
+    width: calc((100vw - 44px) / 2) !important;
+    min-width: calc((100vw - 44px) / 2) !important;
+    max-width: calc((100vw - 44px) / 2) !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+
+    scroll-snap-align: start !important;
+  }
+
+  .catalogue-category .emporium-product-card .emporium-product-image,
+  .emporium-category-section .emporium-product-card .emporium-product-image {
+    width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
+    overflow: hidden !important;
+  }
+
+  .catalogue-category .emporium-product-card .emporium-product-image img,
+  .emporium-category-section .emporium-product-card .emporium-product-image img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  .catalogue-category .emporium-product-card .emporium-product-info,
+  .emporium-category-section .emporium-product-card .emporium-product-info {
+    width: 100% !important;
+    padding: 13px 12px 16px !important;
+    box-sizing: border-box !important;
+  }
+
 }

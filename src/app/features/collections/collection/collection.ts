@@ -75,20 +75,7 @@ export class Collection implements OnInit {
 
   private readonly cartKey = 'emporium_cart';
 
-  categories: Category[] = [
-    { name: 'Pipe Cleaner', slug: 'pipe-cleaner', products: [] },
-    { name: 'Ribbon', slug: 'ribbon', products: [] },
-    { name: 'Wrapping Sheets', slug: 'wrapping-sheets', products: [] },
-    { name: 'Flower Card', slug: 'flower-card', products: [] },
-    { name: 'Flower Bags', slug: 'flower-bags', products: [] },
-    { name: 'Packaging Material', slug: 'packaging-material', products: [] },
-    { name: 'DIY Kit', slug: 'diy-kit', products: [] },
-    { name: 'Bouquet and Hampers', slug: 'bouquet-and-hampers', products: [] },
-    { name: 'Home Decor', slug: 'home-decor', products: [] },
-    { name: 'Decorative Accessories', slug: 'decorative-accessories', products: [] },
-    { name: 'Crochet Material', slug: 'crochet-material', products: [] },
-    { name: 'Other', slug: 'other', products: [] }
-  ];
+ categories: Category[] = [];
 
   constructor(
   private router: Router,
@@ -101,73 +88,107 @@ export class Collection implements OnInit {
   this.scrollToSelectedCategory();
 }
 
-  async loadProducts(): Promise<void> {
-    this.isLoading = true;
-    this.errorMessage = '';
-    this.cdr.detectChanges();
+ async loadProducts(): Promise<void> {
+  this.isLoading = true;
+  this.errorMessage = '';
+  this.cdr.detectChanges();
 
-    try {
-      const productsQuery = query(
-        collection(db, 'products'),
-        where('status', '==', 'active')
-      );
+  try {
+    // Load Firebase categories and active products together
+    const [categorySnapshot, productSnapshot] = await Promise.all([
+      getDocs(collection(db, 'categories')),
 
-      const snapshot = await getDocs(productsQuery);
+      getDocs(
+        query(
+          collection(db, 'products'),
+          where('status', '==', 'active')
+        )
+      )
+    ]);
 
-      const allProducts: Product[] = snapshot.docs.map(document => {
+    // Dynamic categories from Firebase
+    const firebaseCategories: Category[] = categorySnapshot.docs
+      .map(document => {
         const data = document.data();
 
-        const images: { url: string }[] = Array.isArray(data['images'])
-  ? data['images']
-      .map((image: any): { url: string } | null => {
-        if (typeof image === 'string') {
-          return { url: image };
-        }
-
-        if (image && typeof image.url === 'string' && image.url.trim()) {
-          return { url: image.url };
-        }
-
-        return null;
-      })
-      .filter(
-        (image): image is { url: string } => image !== null
-      )
-  : [];
-
         return {
-          id: document.id,
-          name: data['name'] || 'Untitled Product',
-          category: data['category'] || '',
-          brand: data['brand'] || '',
-          price: data['price'] ?? 0,
-          customerPrice: data['customerPrice'] ?? null,
-          stock: Number(data['stock'] ?? 0),
-          hasVariants: data['hasVariants'] === true,
-          variants: Array.isArray(data['variants'])
-            ? data['variants']
-            : [],
-          images,
-          description: data['description'] || ''
+          name: String(data['name'] || '').trim(),
+          slug: String(data['slug'] || document.id).trim(),
+          products: []
         };
-      });
+      })
+      .filter(category => category.name.length > 0);
 
-      this.categories.forEach(category => {
-        const normalizedCategory = this.normalizeCategory(category.name);
+    // Active products from Firebase
+    const allProducts: Product[] = productSnapshot.docs.map(document => {
+      const data = document.data();
 
-        category.products = allProducts.filter(product =>
-          this.normalizeCategory(product.category) === normalizedCategory
-        );
-      });
+      const images: { url: string }[] = Array.isArray(data['images'])
+        ? data['images']
+            .map((image: any): { url: string } | null => {
+              if (typeof image === 'string' && image.trim()) {
+                return { url: image };
+              }
 
-    } catch (error) {
-      console.error('Collection loading failed:', error);
-      this.errorMessage = 'Unable to load collections. Please try again.';
-    } finally {
-      this.isLoading = false;
-      this.cdr.detectChanges();
-    }
+              if (image && typeof image.url === 'string' && image.url.trim()) {
+                return { url: image.url };
+              }
+
+              return null;
+            })
+            .filter(
+              (image): image is { url: string } => image !== null
+            )
+        : [];
+
+      return {
+        id: document.id,
+        name: data['name'] || 'Untitled Product',
+        category: data['category'] || '',
+        brand: data['brand'] || '',
+        price: data['price'] ?? 0,
+        customerPrice: data['customerPrice'] ?? null,
+        stock: Number(data['stock'] ?? 0),
+        hasVariants: data['hasVariants'] === true,
+        variants: Array.isArray(data['variants'])
+          ? data['variants']
+          : [],
+        images,
+        description: data['description'] || ''
+      };
+    });
+
+    // Match products with their Firebase category
+    this.categories = firebaseCategories.map(category => {
+      const categoryName = this.normalizeCategory(category.name);
+      const categorySlug = this.normalizeCategory(category.slug);
+
+      return {
+        ...category,
+        products: allProducts.filter(product => {
+          const productCategory = this.normalizeCategory(product.category);
+
+          return (
+            productCategory === categoryName ||
+            productCategory === categorySlug
+          );
+        })
+      };
+    });
+
+    console.log('FIREBASE CATEGORIES:', this.categories);
+    console.log('ACTIVE PRODUCTS:', allProducts.length);
+
+  } catch (error) {
+    console.error('Collection loading failed:', error);
+
+    this.categories = [];
+    this.errorMessage = 'Unable to load collections. Please try again.';
+  } finally {
+    this.isLoading = false;
+    this.cdr.detectChanges();
   }
+}
 
   private normalizeCategory(value: string): string {
     return (value || '')
@@ -438,14 +459,28 @@ export class Collection implements OnInit {
 
     if (!categorySlug) return;
 
-    setTimeout(() => {
+    const scrollToSection = (attempt = 0): void => {
       const section = document.getElementById(categorySlug);
 
-      section?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-      });
-    }, 300);
+      if (section) {
+        section.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
+        });
+        return;
+      }
+
+      // Wait until Firebase categories are rendered
+      if (attempt < 30) {
+        setTimeout(() => {
+          scrollToSection(attempt + 1);
+        }, 100);
+      }
+    };
+
+    setTimeout(() => {
+      scrollToSection();
+    }, 100);
   });
 }
 }

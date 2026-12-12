@@ -1,12 +1,14 @@
 <div class="store-layout" [class.sidebar-collapsed]="isSidebarCollapsed" (document:click)="closeAccountMenu()">
 
   <!-- Floating Top Navbar -->
-  <header class="top-navbar">
+  <header class="top-navbar" [class.mobile-menu-open]="isSidebarOpen">
 
-    <button class="sidebar-toggle" type="button" (click)="toggleSidebar()" aria-label="Toggle sidebar">
-      <span></span>
-      <span></span>
-      <span></span>
+    <button class="sidebar-toggle" type="button" (click)="toggleMobileSidebar()"
+      [attr.aria-label]="isSidebarOpen ? 'Close sidebar' : 'Open sidebar'">
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="close-icon">×</span>
     </button>
 
     <a routerLink="/dashboard" class="navbar-brand">
@@ -15,12 +17,74 @@
 
     <div class="navbar-actions">
 
-      <button class="icon-button" type="button" aria-label="Search">
-        <svg viewBox="0 0 24 24">
-          <circle cx="10.8" cy="10.8" r="7"></circle>
-          <path d="m16 16 5 5"></path>
-        </svg>
-      </button>
+      <!-- Search -->
+      <div class="store-search">
+
+        <button class="icon-button" type="button" aria-label="Search products" (click)="toggleSearch($event)">
+          <svg viewBox="0 0 24 24">
+            <circle cx="10.8" cy="10.8" r="7"></circle>
+            <path d="m16 16 5 5"></path>
+          </svg>
+        </button>
+
+        <!-- Search Panel -->
+        <div class="search-panel" *ngIf="isSearchOpen">
+
+          <div class="search-input-wrapper">
+            <svg viewBox="0 0 24 24">
+              <circle cx="10.8" cy="10.8" r="7"></circle>
+              <path d="m16 16 5 5"></path>
+            </svg>
+
+            <input type="text" placeholder="Search products, categories..." [(ngModel)]="searchQuery"
+              (input)="filterSearchProducts()" (keydown.escape)="closeSearch()" autocomplete="off" autofocus />
+
+            <button type="button" class="search-close" (click)="closeSearch()" aria-label="Close search">
+              ×
+            </button>
+          </div>
+
+          <!-- Loading -->
+          <div class="search-message" *ngIf="isSearchLoading">
+            Searching products...
+          </div>
+
+          <!-- Initial state -->
+          <div class="search-message" *ngIf="!isSearchLoading && !searchQuery.trim()">
+            Search across all products.
+          </div>
+
+          <!-- Results -->
+          <div class="search-results" *ngIf="!isSearchLoading && searchQuery.trim()">
+
+            <button type="button" class="search-result-item" *ngFor="let product of filteredSearchProducts"
+              (click)="openSearchProduct(product)">
+
+              <img [src]="product.imageUrl || 'assets/images/product-placeholder.png'" [alt]="product.name"
+                loading="lazy" />
+
+              <span class="search-result-info">
+                <strong>{{ product.name }}</strong>
+                <small>{{ product.category }}</small>
+                <span class="search-result-price">
+                  {{ getSearchProductPrice(product) }}
+                </span>
+              </span>
+
+            </button>
+
+            <div class="search-message" *ngIf="filteredSearchProducts.length === 0">
+              No products found.
+            </div>
+
+          </div>
+
+          <div class="search-footer" *ngIf="filteredSearchProducts.length > 0">
+            Showing {{ filteredSearchProducts.length }} results
+          </div>
+
+        </div>
+      </div>
 
 
       <div class="account-menu">

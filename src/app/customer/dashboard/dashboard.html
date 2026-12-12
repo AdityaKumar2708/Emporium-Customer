@@ -1,19 +1,38 @@
 <div class="emporium-home">
 
+  @if (announcementVisible) {
+  <div class="announcement-bar" [style.background-color]="announcementBackground" [style.color]="announcementTextColor"
+    role="status" aria-live="polite">
+
+    {{ announcementMessage }}
+
+  </div>
+  }
+
   <main class="store-main">
     <!-- Hero Section -->
 
+    <!-- HERO SECTION -->
+    @if (!isHomepageBannerLoading && (desktopBannerUrl || mobileBannerUrl)) {
     <section class="hero-section hero-banner-section" id="home">
-      <picture class="hero-banner">
-        <source media="(max-width: 768px)" srcset="assets/images/mobile.jpeg" />
 
-        <img src="assets/images/newdesktop.png" alt="The Emporium" />
+      <picture class="hero-banner">
+
+        <!-- Mobile Banner -->
+        <source media="(max-width: 768px)" [srcset]="mobileBannerUrl" />
+
+        <!-- Desktop Banner -->
+        <img [src]="desktopBannerUrl" alt="The Emporium" />
+
       </picture>
 
       <a href="#collections" class="hero-shop-link" aria-label="Shop Now - Explore collections">
         Shop Now
       </a>
+
     </section>
+
+    }
 
     <!-- Store Marquee -->
     <section class="store-marquee" aria-label="Store highlights">
@@ -120,7 +139,7 @@
     <!-- Flower Bags & Boxes -->
     <section class="catalogue-category" id="flower-bags-boxes">
       <div class="section-heading"><span>THOUGHTFUL PRESENTATION</span>
-        <h2>Flower Bags &amp; Boxes</h2>
+        <h2>{{ getDashboardCategoryName('flower-bags-boxes') }}</h2>
       </div>
       <div class="emporium-product-grid">
         @for (product of getCategoryProducts('bag'); track product.id) {
@@ -140,7 +159,7 @@
     <!-- Ribbon category -->
     <section class="catalogue-category soft-section" id="ribbons">
       <div class="section-heading"><span>THE PERFECT FINISH</span>
-        <h2>Ribbons</h2>
+        <h2>{{ getDashboardCategoryName('ribbons') }}</h2>
       </div>
       <div class="emporium-product-grid">
         @for (product of getCategoryProducts('ribbon'); track product.id) {
@@ -160,7 +179,7 @@
     <!-- Bouquet wrapping sheets -->
     <section class="catalogue-category" id="flower-cards-sleeves">
       <div class="section-heading"><span>WRAP WITH LOVE</span>
-        <h2>Bouquet Wrapping Sheets</h2>
+        <h2>{{ getDashboardCategoryName('bouquet-wrapping-sheets') }}</h2>
       </div>
       <div class="emporium-product-grid">
         @for (product of getCategoryProducts('wrapping'); track product.id) {
@@ -190,7 +209,7 @@
     <!-- Decorative accessories -->
     <section class="catalogue-category soft-section" id="decorative-accessories">
       <div class="section-heading"><span>THE LITTLE DETAILS</span>
-        <h2>Decorative Accessories</h2>
+        <h2>{{ getDashboardCategoryName('decorative-accessories') }}</h2>
       </div>
       <div class="emporium-product-grid">
         @for (product of getCategoryProducts('accessor'); track product.id) {

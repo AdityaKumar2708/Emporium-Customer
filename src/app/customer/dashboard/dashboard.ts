@@ -11,11 +11,23 @@ import { Router, RouterLink } from '@angular/router';
 
 import { User, onAuthStateChanged, signOut } from 'firebase/auth';
 
-import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, where } from 'firebase/firestore';
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  where
+} from 'firebase/firestore';
 
 import { auth, db } from '../../core/services/firebase';
 
-interface StoreProduct {
+import { DEMO_PRODUCTS } from './demo-products';
+
+export interface StoreProduct {
   id: string;
   name: string;
   brand: string;
@@ -38,6 +50,11 @@ interface SocialLink {
   url: string;
 }
 
+interface DashboardCategory {
+  name: string;
+  slug: string;
+}
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -46,6 +63,28 @@ interface SocialLink {
   styleUrl: './dashboard.scss',
 })
 export class Dashboard implements OnInit, OnDestroy {
+
+  private unsubscribeAnnouncement?: () => void;
+private announcementTimer?: ReturnType<typeof setTimeout>;
+
+announcementVisible = false;
+announcementMessage = '';
+announcementBackground = '#B82025';
+announcementTextColor = '#FFFFFF';
+
+private announcementStartAt: Date | null = null;
+private announcementEndAt: Date | null = null;
+
+  private unsubscribeHomepageBanner?: () => void;
+desktopBannerUrl = '';
+mobileBannerUrl = '';
+
+isHomepageBannerLoading = true;
+
+  dashboardCategories: DashboardCategory[] = [];
+
+private unsubscribeCategories?: () => void;
+  
 
   collections = [
   { name: 'Pipe Cleaner', slug: 'pipe-cleaner', keyword: 'pipe' },
@@ -101,6 +140,10 @@ featuredTab: 'new' | 'best' = 'new';
 ) {}
 
   ngOnInit(): void {
+  this.loadDashboardCategories();
+  this.loadHomepageBanner();
+  this.loadAnnouncement();
+
   void this.loadProducts();
   void this.loadSocialLinks();
 
@@ -120,114 +163,363 @@ featuredTab: 'new' | 'best' = 'new';
   });
 }
 
-
-  // Load only active products published from the Admin catalogue.
-  private async loadProducts(): Promise<void> {
+// TEMPORARY DEMO METHOD - DELETE AFTER CLIENT DEMO
+private loadProducts(): void {
   this.isLoadingProducts = true;
   this.productLoadError = '';
 
-  try {
-    const productsQuery = query(
-      collection(db, 'products'),
-      where('status', '==', 'active')
-    );
-    
-    const snapshot = await getDocs(productsQuery);
+  this.products = DEMO_PRODUCTS;
 
-console.log('FIRESTORE PRODUCTS COUNT:', snapshot.size);
-console.log('FIRESTORE PRODUCTS:', snapshot.docs.map(doc => ({
-  id: doc.id,
-  ...doc.data()
-})));
-
-    const loadedProducts: StoreProduct[] = snapshot.docs.map((item) => {
-      const data = item.data();
-
-      const storedImages = Array.isArray(data['images'])
-        ? data['images']
-        : [];
-
-      const storedVariants = Array.isArray(data['variants'])
-        ? data['variants']
-        : [];
-
-      const images = storedImages
-        .map((image: any) => {
-          if (typeof image === 'string') {
-            return { url: image };
-          }
-
-          if (image && typeof image.url === 'string') {
-            return { url: image.url };
-          }
-
-          return null;
-        })
-        .filter((image: { url: string } | null): image is { url: string } =>
-          !!image && image.url.trim().length > 0
-        );
-
-      const variants = storedVariants
-  .map((variant: any) => ({
-    price: Number(variant?.price),
-    customerPrice:
-      variant?.customerPrice != null
-        ? Number(variant.customerPrice)
-        : null
-  }))
-  .filter((variant: { price: number; customerPrice: number | null }) =>
-    Number.isFinite(variant.price) && variant.price >= 0
+  this.bestsellers = DEMO_PRODUCTS.filter(
+    product => product.isBestseller
   );
 
-      const rawPrice = Number(data['price']);
+  this.newArrivals = DEMO_PRODUCTS.filter(
+    product => product.isNewArrival
+  );
 
-      return {
-        id: item.id,
-        name: String(data['name'] || 'Unnamed Product'),
-        brand: String(data['brand'] || ''),
-        category: String(data['category'] || ''),
-        price: data['price'] == null || !Number.isFinite(rawPrice)
-          ? null
-          : rawPrice,
+  this.trendingProducts = DEMO_PRODUCTS.filter(
+    product => product.isTrending
+  );
 
-          customerPrice:
-  data['customerPrice'] != null &&
-  Number.isFinite(Number(data['customerPrice']))
-    ? Number(data['customerPrice'])
-    : null,
-        images,
-        isBestseller: data['isBestseller'] === true,
-isNewArrival: data['isNewArrival'] === true,
-isTrending: data['isTrending'] === true,
-        hasVariants: data['hasVariants'] === true,
-        variants
-      };
-    });
-
-    this.trendingProducts = loadedProducts.filter(
-  product => product.isTrending
-);
-    this.products = loadedProducts;
-this.bestsellers = loadedProducts.filter(product => product.isBestseller);
-this.newArrivals = loadedProducts.filter(product => product.isNewArrival);
-this.trendingProducts = loadedProducts.filter(product => product.isTrending);
-
-this.cdr.detectChanges();
-
-  } catch (error) {
-    console.error('Customer catalogue loading error:', error);
-
-    this.products = [];
-    this.bestsellers = [];
-    this.newArrivals = [];
-    this.cdr.detectChanges();
-
-    this.productLoadError =
-      'Products are temporarily unavailable. Please try again later.';
-  } finally {
   this.isLoadingProducts = false;
   this.cdr.detectChanges();
 }
+
+// ANNOUNCEMENT BAR FROM FIRESTORE
+private loadAnnouncement(): void {
+  const announcementRef = doc(
+    db,
+    'siteSettings',
+    'announcementBar'
+  );
+
+  this.unsubscribeAnnouncement = onSnapshot(
+    announcementRef,
+    { includeMetadataChanges: true },
+
+    (snapshot) => {
+      // Ignore cached data
+      if (snapshot.metadata.fromCache) {
+        return;
+      }
+
+      this.zone.run(() => {
+        if (!snapshot.exists()) {
+          this.announcementVisible = false;
+          this.clearAnnouncementTimer();
+          this.cdr.detectChanges();
+          return;
+        }
+
+        const data = snapshot.data();
+
+        this.announcementMessage =
+          String(data['message'] || '').trim();
+
+        this.announcementBackground =
+          String(data['backgroundColor'] || '#B82025');
+
+        this.announcementTextColor =
+          String(data['textColor'] || '#FFFFFF');
+
+        this.announcementStartAt =
+          this.convertAnnouncementDate(data['startAt']);
+
+        this.announcementEndAt =
+          this.convertAnnouncementDate(data['endAt']);
+
+        const enabled = data['enabled'] === true;
+
+        this.updateAnnouncementVisibility(enabled);
+      });
+    },
+
+    (error) => {
+      console.error('Announcement listener error:', error);
+
+      this.zone.run(() => {
+        this.announcementVisible = false;
+        this.clearAnnouncementTimer();
+        this.cdr.detectChanges();
+      });
+    }
+  );
+}
+
+// Convert Firestore Timestamp / Date / string to Date
+private convertAnnouncementDate(value: any): Date | null {
+  if (!value) return null;
+
+  if (typeof value.toDate === 'function') {
+    return value.toDate();
+  }
+
+  const date = value instanceof Date
+    ? value
+    : new Date(value);
+
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// Check announcement schedule
+private updateAnnouncementVisibility(enabled: boolean): void {
+  this.clearAnnouncementTimer();
+
+  const now = new Date();
+
+  const beforeStart =
+    this.announcementStartAt !== null &&
+    now < this.announcementStartAt;
+
+  const afterEnd =
+    this.announcementEndAt !== null &&
+    now > this.announcementEndAt;
+
+  this.announcementVisible =
+    enabled &&
+    !!this.announcementMessage &&
+    !beforeStart &&
+    !afterEnd;
+
+  // Automatically update when scheduled start/end time arrives
+  const nextTimes = [
+    this.announcementStartAt,
+    this.announcementEndAt
+  ].filter(
+    (date): date is Date =>
+      date !== null && date.getTime() > now.getTime()
+  );
+
+  if (enabled && nextTimes.length > 0) {
+    const nextTime = Math.min(
+      ...nextTimes.map(date => date.getTime())
+    );
+
+    this.announcementTimer = setTimeout(() => {
+      this.zone.run(() => {
+        this.updateAnnouncementVisibility(enabled);
+      });
+    }, Math.min(nextTime - now.getTime() + 100, 2147483647));
+  }
+
+  this.cdr.detectChanges();
+}
+
+private clearAnnouncementTimer(): void {
+  if (this.announcementTimer) {
+    clearTimeout(this.announcementTimer);
+    this.announcementTimer = undefined;
+  }
+}
+
+// REAL-TIME HOMEPAGE BANNER FROM FIRESTORE
+private loadHomepageBanner(): void {
+  const bannerRef = doc(db, 'siteSettings', 'homepageBanner');
+
+  this.isHomepageBannerLoading = true;
+
+  this.unsubscribeHomepageBanner = onSnapshot(
+    bannerRef,
+    { includeMetadataChanges: true },
+
+    (snapshot) => {
+      // Ignore locally cached data.
+      // Wait until Firestore confirms data from the server.
+      if (snapshot.metadata.fromCache) {
+        return;
+      }
+
+      this.zone.run(() => {
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+
+          this.desktopBannerUrl =
+            typeof data['desktopBannerUrl'] === 'string'
+              ? data['desktopBannerUrl'].trim()
+              : '';
+
+          this.mobileBannerUrl =
+            typeof data['mobileBannerUrl'] === 'string'
+              ? data['mobileBannerUrl'].trim()
+              : '';
+        } else {
+          this.desktopBannerUrl = '';
+          this.mobileBannerUrl = '';
+        }
+
+        this.isHomepageBannerLoading = false;
+        this.cdr.detectChanges();
+      });
+    },
+
+    (error) => {
+      this.zone.run(() => {
+        console.error('Homepage banner listener error:', error);
+
+        this.desktopBannerUrl = '';
+        this.mobileBannerUrl = '';
+        this.isHomepageBannerLoading = false;
+
+        this.cdr.detectChanges();
+      });
+    }
+  );
+}
+
+
+  // Load only active products published from the Admin catalogue.
+//   private async loadProducts(): Promise<void> {
+//   this.isLoadingProducts = true;
+//   this.productLoadError = '';
+
+//   try {
+//     const productsQuery = query(
+//       collection(db, 'products'),
+//       where('status', '==', 'active')
+//     );
+    
+//     const snapshot = await getDocs(productsQuery);
+
+// console.log('FIRESTORE PRODUCTS COUNT:', snapshot.size);
+// console.log('FIRESTORE PRODUCTS:', snapshot.docs.map(doc => ({
+//   id: doc.id,
+//   ...doc.data()
+// })));
+
+//     const loadedProducts: StoreProduct[] = snapshot.docs.map((item) => {
+//       const data = item.data();
+
+//       const storedImages = Array.isArray(data['images'])
+//         ? data['images']
+//         : [];
+
+//       const storedVariants = Array.isArray(data['variants'])
+//         ? data['variants']
+//         : [];
+
+//       const images = storedImages
+//         .map((image: any) => {
+//           if (typeof image === 'string') {
+//             return { url: image };
+//           }
+
+//           if (image && typeof image.url === 'string') {
+//             return { url: image.url };
+//           }
+
+//           return null;
+//         })
+//         .filter((image: { url: string } | null): image is { url: string } =>
+//           !!image && image.url.trim().length > 0
+//         );
+
+//       const variants = storedVariants
+//   .map((variant: any) => ({
+//     price: Number(variant?.price),
+//     customerPrice:
+//       variant?.customerPrice != null
+//         ? Number(variant.customerPrice)
+//         : null
+//   }))
+//   .filter((variant: { price: number; customerPrice: number | null }) =>
+//     Number.isFinite(variant.price) && variant.price >= 0
+//   );
+
+//       const rawPrice = Number(data['price']);
+
+//       return {
+//         id: item.id,
+//         name: String(data['name'] || 'Unnamed Product'),
+//         brand: String(data['brand'] || ''),
+//         category: String(data['category'] || ''),
+//         price: data['price'] == null || !Number.isFinite(rawPrice)
+//           ? null
+//           : rawPrice,
+
+//           customerPrice:
+//   data['customerPrice'] != null &&
+//   Number.isFinite(Number(data['customerPrice']))
+//     ? Number(data['customerPrice'])
+//     : null,
+//         images,
+//         isBestseller: data['isBestseller'] === true,
+// isNewArrival: data['isNewArrival'] === true,
+// isTrending: data['isTrending'] === true,
+//         hasVariants: data['hasVariants'] === true,
+//         variants
+//       };
+//     });
+
+//     this.trendingProducts = loadedProducts.filter(
+//   product => product.isTrending
+// );
+//     this.products = loadedProducts;
+// this.bestsellers = loadedProducts.filter(product => product.isBestseller);
+// this.newArrivals = loadedProducts.filter(product => product.isNewArrival);
+// this.trendingProducts = loadedProducts.filter(product => product.isTrending);
+
+// this.cdr.detectChanges();
+
+//   } catch (error) {
+//     console.error('Customer catalogue loading error:', error);
+
+//     this.products = [];
+//     this.bestsellers = [];
+//     this.newArrivals = [];
+//     this.cdr.detectChanges();
+
+//     this.productLoadError =
+//       'Products are temporarily unavailable. Please try again later.';
+//   } finally {
+//   this.isLoadingProducts = false;
+//   this.cdr.detectChanges();
+// }
+// }
+
+private loadDashboardCategories(): void {
+
+  this.unsubscribeCategories = onSnapshot(
+    collection(db, 'categories'),
+
+    (snapshot) => {
+
+      const fixedSlugs = [
+        'flower-bags-boxes',
+        'ribbons',
+        'bouquet-wrapping-sheets',
+        'decorative-accessories'
+      ];
+
+      this.dashboardCategories = snapshot.docs
+        .map(item => {
+          const data = item.data();
+
+          return {
+            name: String(data['name'] || ''),
+            slug: String(data['slug'] || '')
+          };
+        })
+        .filter(category =>
+          fixedSlugs.includes(category.slug)
+        );
+
+      this.cdr.detectChanges();
+    },
+
+    error => {
+      console.error('Dashboard category loading error:', error);
+    }
+  );
+}
+
+getDashboardCategoryName(slug: string): string {
+
+  const category = this.dashboardCategories.find(
+    item => item.slug === slug
+  );
+
+  return category?.name || '';
 }
 
 private async loadSocialLinks(): Promise<void> {
@@ -430,6 +722,10 @@ getProductPrice(product: StoreProduct): string {
   }
 
   ngOnDestroy(): void {
-    this.unsubscribeAuth?.();
-  }
+  this.unsubscribeAuth?.();
+  this.unsubscribeCategories?.();
+  this.unsubscribeHomepageBanner?.();
+  this.unsubscribeAnnouncement?.();
+  this.clearAnnouncementTimer();
+}
 }
