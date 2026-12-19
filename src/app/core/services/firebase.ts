@@ -9,7 +9,6 @@ import { getStorage } from 'firebase/storage';
 
 import {
   getFunctions,
-  connectFunctionsEmulator
 } from 'firebase/functions';
 
 const firebaseConfig = {
@@ -42,6 +41,4 @@ if (
     window.location.hostname === '127.0.0.1'
       ? '127.0.0.1'
       : '10.143.157.94';
-
-  connectFunctionsEmulator(functions, emulatorHost, 5001);
 }

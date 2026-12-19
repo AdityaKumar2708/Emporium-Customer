@@ -17,6 +17,8 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '../../core/services/firebase';
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import { auth } from '../../core/services/firebase';
 
 interface ProductImage {
   url: string;
@@ -38,6 +40,11 @@ interface ProductVariant {
   color: string;
   size: string;
   packSize: string;
+
+  weight?: number | null;
+  length?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 interface Product {
@@ -57,6 +64,11 @@ interface Product {
   isTrending: boolean;
   hasVariants: boolean;
   variants: ProductVariant[];
+
+  weight?: number | null;
+  length?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 @Component({
@@ -64,12 +76,16 @@ interface Product {
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './product-detail.html',
-  styleUrl: './product-detail.scss'
+  styleUrl: './product-detail.scss',
 })
 export class ProductDetail implements OnInit, OnDestroy {
-
   product: Product | null = null;
   relatedProducts: Product[] = [];
+
+  defaultAddress: any = null;
+  expectedDeliveryDate = '';
+  isCheckingDelivery = false;
+  deliveryError = '';
 
   selectedVariant: ProductVariant | null = null;
   selectedImage = '';
@@ -81,22 +97,24 @@ export class ProductDetail implements OnInit, OnDestroy {
 
   // Replace with the admin's WhatsApp number.
   // Country code included, without + or spaces.
-  private readonly adminWhatsAppNumber = '91XXXXXXXXXX';
+  private readonly adminWhatsAppNumber = '918329212364';
 
   // Keep this key consistent when the Cart page is implemented.
   private readonly CART_STORAGE_KEY = 'emporium_cart';
 
   private destroyed = false;
+  private readonly functions = getFunctions(undefined, 'asia-south1');
+  private deliveryRequestId = 0;
 
   constructor(
-  private route: ActivatedRoute,
-  private router: Router,
-  private location: Location,
-  private cdr: ChangeDetectorRef
-) {}
+    private route: ActivatedRoute,
+    private router: Router,
+    private location: Location,
+    private cdr: ChangeDetectorRef,
+  ) {}
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
+    this.route.paramMap.subscribe((params) => {
       const productId = params.get('id');
 
       if (productId) {
@@ -115,6 +133,99 @@ export class ProductDetail implements OnInit, OnDestroy {
   // --------------------------------
   // Load Product
   // --------------------------------
+
+  private async loadDefaultAddress(): Promise<void> {
+    const user = auth.currentUser;
+
+    this.defaultAddress = null;
+    this.expectedDeliveryDate = '';
+    this.deliveryError = '';
+
+    if (!user) {
+      this.deliveryError = 'Login to check delivery estimate.';
+      return;
+    }
+
+    try {
+      const addressQuery = query(
+        collection(db, 'customers', user.uid, 'addresses'),
+        where('isDefault', '==', true),
+      );
+
+      const snapshot = await getDocs(addressQuery);
+
+      if (snapshot.empty) {
+        this.deliveryError = 'Add a default address to check delivery.';
+        return;
+      }
+
+      this.defaultAddress = snapshot.docs[0].data();
+
+      await this.checkDeliveryEstimate();
+    } catch (error) {
+      console.error('Default address loading error:', error);
+      this.deliveryError = 'Unable to load your default address.';
+    }
+
+    if (!this.destroyed) {
+      this.cdr.detectChanges();
+    }
+  }
+
+  async checkDeliveryEstimate(): Promise<void> {
+    if (!this.product || !this.defaultAddress) return;
+
+    const requestId = ++this.deliveryRequestId;
+
+    this.isCheckingDelivery = true;
+    this.expectedDeliveryDate = '';
+    this.deliveryError = '';
+
+    try {
+      const estimate = httpsCallable(this.functions, 'getProductDeliveryEstimate');
+
+      const response: any = await estimate({
+        productId: this.product.id,
+        variantId: this.selectedVariant?.id || '',
+        quantity: this.quantity,
+      });
+
+      if (requestId !== this.deliveryRequestId) return;
+
+      const data = response.data;
+
+      this.expectedDeliveryDate = this.formatDeliveryDate(data.estimatedDelivery);
+    } catch (error: any) {
+      if (requestId !== this.deliveryRequestId) return;
+
+      console.error('Delivery estimate error:', error);
+
+      this.deliveryError =
+        error?.message?.replace('Firebase: ', '') || 'Delivery estimate is currently unavailable.';
+    } finally {
+      if (requestId === this.deliveryRequestId) {
+        this.isCheckingDelivery = false;
+
+        if (!this.destroyed) {
+          this.cdr.detectChanges();
+        }
+      }
+    }
+  }
+
+  private formatDeliveryDate(dateValue: string): string {
+    const date = new Date(`${dateValue}T00:00:00`);
+
+    if (Number.isNaN(date.getTime())) {
+      return dateValue;
+    }
+
+    return date.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
 
   private async loadProduct(productId: string): Promise<void> {
     this.isLoading = true;
@@ -148,35 +259,30 @@ export class ProductDetail implements OnInit, OnDestroy {
       this.selectedImage = this.product.images[0]?.url || '';
 
       if (this.product.hasVariants && this.product.variants.length > 0) {
-        this.selectedVariant = this.product.variants.find(
-          variant => variant.stock > 0
-        ) || this.product.variants[0];
+        this.selectedVariant =
+          this.product.variants.find((variant) => variant.stock > 0) || this.product.variants[0];
 
         if (this.selectedVariant.imageUrl) {
           this.selectedImage = this.selectedVariant.imageUrl;
         }
       }
 
-      await this.loadRelatedProducts(
-        this.product.category,
-        this.product.id
-      );
+      await this.loadRelatedProducts(this.product.category, this.product.id);
 
+      await this.loadDefaultAddress();
     } catch (error) {
       console.error('Product detail loading error:', error);
       this.loadError = 'Unable to load this product. Please try again.';
     } finally {
-  if (!this.destroyed) {
-    this.isLoading = false;
-    this.cdr.detectChanges();
-  }
-}
+      if (!this.destroyed) {
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      }
+    }
   }
 
   private mapProduct(id: string, data: any): Product {
-    const storedImages = Array.isArray(data['images'])
-      ? data['images']
-      : [];
+    const storedImages = Array.isArray(data['images']) ? data['images'] : [];
 
     const images: ProductImage[] = storedImages
       .map((image: any) => {
@@ -192,23 +298,19 @@ export class ProductDetail implements OnInit, OnDestroy {
       })
       .filter(
         (image: ProductImage | null): image is ProductImage =>
-          !!image && image.url.trim().length > 0
+          !!image && image.url.trim().length > 0,
       );
 
-    const storedVariants = Array.isArray(data['variants'])
-      ? data['variants']
-      : [];
+    const storedVariants = Array.isArray(data['variants']) ? data['variants'] : [];
 
     const variants: ProductVariant[] = storedVariants
       .map((variant: any) => {
         const options =
-          variant?.options && typeof variant.options === 'object'
-            ? variant.options
-            : {};
+          variant?.options && typeof variant.options === 'object' ? variant.options : {};
 
         const optionValues = Object.values(options)
-          .filter(value => value != null && String(value).trim())
-          .map(value => String(value));
+          .filter((value) => value != null && String(value).trim())
+          .map((value) => String(value));
 
         const rawPrice = Number(variant?.price);
         const rawStock = Number(variant?.stock);
@@ -219,27 +321,25 @@ export class ProductDetail implements OnInit, OnDestroy {
           sku: String(variant?.sku || ''),
           price: rawPrice,
           customerPrice:
-            variant?.customerPrice != null &&
-            Number.isFinite(Number(variant.customerPrice))
+            variant?.customerPrice != null && Number.isFinite(Number(variant.customerPrice))
               ? Number(variant.customerPrice)
               : null,
           stock: Number.isFinite(rawStock) ? rawStock : 0,
           imageUrl: String(variant?.imageUrl || ''),
           imagePath: String(variant?.imagePath || ''),
+          weight: variant?.weight ?? null,
+          length: variant?.length ?? null,
+          width: variant?.width ?? null,
+          height: variant?.height ?? null,
 
           name: optionValues.join(' / ') || 'Standard',
           label: optionValues.join(' / ') || 'Standard',
           color: this.getOptionValue(options, ['color', 'colour']),
           size: this.getOptionValue(options, ['size']),
-          packSize: this.getOptionValue(
-            options,
-            ['pack size', 'packSize', 'pack']
-          )
+          packSize: this.getOptionValue(options, ['pack size', 'packSize', 'pack']),
         };
       })
-      .filter((variant: ProductVariant) =>
-        Number.isFinite(variant.price) && variant.price >= 0
-      );
+      .filter((variant: ProductVariant) => Number.isFinite(variant.price) && variant.price >= 0);
 
     const rawPrice = Number(data['price']);
     const rawStock = Number(data['stock']);
@@ -251,13 +351,9 @@ export class ProductDetail implements OnInit, OnDestroy {
       brand: String(data['brand'] || ''),
       category: String(data['category'] || ''),
       description: String(data['description'] || ''),
-      price:
-        data['price'] == null || !Number.isFinite(rawPrice)
-          ? null
-          : rawPrice,
+      price: data['price'] == null || !Number.isFinite(rawPrice) ? null : rawPrice,
       customerPrice:
-        data['customerPrice'] != null &&
-        Number.isFinite(Number(data['customerPrice']))
+        data['customerPrice'] != null && Number.isFinite(Number(data['customerPrice']))
           ? Number(data['customerPrice'])
           : null,
       stock: Number.isFinite(rawStock) ? rawStock : 0,
@@ -267,16 +363,17 @@ export class ProductDetail implements OnInit, OnDestroy {
       isBestseller: data['isBestseller'] === true,
       isTrending: data['isTrending'] === true,
       hasVariants: data['hasVariants'] === true,
-      variants
+      weight: data['weight'] ?? null,
+      length: data['length'] ?? null,
+      width: data['width'] ?? null,
+      height: data['height'] ?? null,
+      variants,
     };
   }
 
-  private getOptionValue(
-    options: Record<string, string>,
-    possibleKeys: string[]
-  ): string {
-    const key = Object.keys(options).find(optionKey =>
-      possibleKeys.includes(optionKey.toLowerCase())
+  private getOptionValue(options: Record<string, string>, possibleKeys: string[]): string {
+    const key = Object.keys(options).find((optionKey) =>
+      possibleKeys.includes(optionKey.toLowerCase()),
     );
 
     return key ? String(options[key] || '') : '';
@@ -286,10 +383,7 @@ export class ProductDetail implements OnInit, OnDestroy {
   // Related Products
   // --------------------------------
 
-  private async loadRelatedProducts(
-    category: string,
-    currentProductId: string
-  ): Promise<void> {
+  private async loadRelatedProducts(category: string, currentProductId: string): Promise<void> {
     if (!category) {
       this.relatedProducts = [];
       return;
@@ -299,27 +393,24 @@ export class ProductDetail implements OnInit, OnDestroy {
       const productsQuery = query(
         collection(db, 'products'),
         where('status', '==', 'active'),
-        where('category', '==', category)
+        where('category', '==', category),
       );
 
       const snapshot = await getDocs(productsQuery);
 
       this.relatedProducts = snapshot.docs
-  .filter(item => item.id !== currentProductId)
-  .slice(0, 4)
-  .map(item => this.mapProduct(item.id, item.data()));
+        .filter((item) => item.id !== currentProductId)
+        .slice(0, 4)
+        .map((item) => this.mapProduct(item.id, item.data()));
 
-if (!this.destroyed) {
-  this.cdr.detectChanges();
-}
-
+      if (!this.destroyed) {
+        this.cdr.detectChanges();
+      }
     } catch (error) {
       console.error('Related products loading error:', error);
       this.relatedProducts = [];
     }
   }
-
-
 
   private calculateCustomerPrice(price: number): number {
     if (!Number.isFinite(price) || price <= 0) {
@@ -329,15 +420,8 @@ if (!this.destroyed) {
     return Math.round((price * 1.03 + Number.EPSILON) * 100) / 100;
   }
 
-  private getDisplayPrice(
-    price: number,
-    customerPrice: number | null
-  ): number {
-    if (
-      customerPrice !== null &&
-      Number.isFinite(customerPrice) &&
-      customerPrice > 0
-    ) {
+  private getDisplayPrice(price: number, customerPrice: number | null): number {
+    if (customerPrice !== null && Number.isFinite(customerPrice) && customerPrice > 0) {
       return customerPrice;
     }
 
@@ -347,7 +431,7 @@ if (!this.destroyed) {
   private formatPrice(price: number): string {
     return `₹${price.toLocaleString('en-IN', {
       minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      maximumFractionDigits: 2,
     })}`;
   }
 
@@ -357,19 +441,14 @@ if (!this.destroyed) {
         return 'Price on request';
       }
 
-      const price = this.getDisplayPrice(
-        product.price,
-        product.customerPrice
-      );
+      const price = this.getDisplayPrice(product.price, product.customerPrice);
 
       return price > 0 ? this.formatPrice(price) : 'Price on request';
     }
 
     const prices = product.variants
-      .map(variant =>
-        this.getDisplayPrice(variant.price, variant.customerPrice)
-      )
-      .filter(price => price > 0);
+      .map((variant) => this.getDisplayPrice(variant.price, variant.customerPrice))
+      .filter((price) => price > 0);
 
     if (!prices.length) {
       return 'Price on request';
@@ -384,10 +463,7 @@ if (!this.destroyed) {
   }
 
   getVariantPrice(variant: ProductVariant): string {
-    const price = this.getDisplayPrice(
-      variant.price,
-      variant.customerPrice
-    );
+    const price = this.getDisplayPrice(variant.price, variant.customerPrice);
 
     return price > 0 ? this.formatPrice(price) : 'Price on request';
   }
@@ -402,20 +478,14 @@ if (!this.destroyed) {
         return 0;
       }
 
-      return this.getDisplayPrice(
-        this.selectedVariant.price,
-        this.selectedVariant.customerPrice
-      );
+      return this.getDisplayPrice(this.selectedVariant.price, this.selectedVariant.customerPrice);
     }
 
     if (this.product.price === null) {
       return 0;
     }
 
-    return this.getDisplayPrice(
-      this.product.price,
-      this.product.customerPrice
-    );
+    return this.getDisplayPrice(this.product.price, this.product.customerPrice);
   }
 
   getOrderTotal(): string {
@@ -429,12 +499,14 @@ if (!this.destroyed) {
 
   selectVariant(variant: ProductVariant): void {
     this.selectedVariant = variant;
-    this.cdr.detectChanges();
     this.quantity = 1;
 
     if (variant.imageUrl) {
       this.selectedImage = variant.imageUrl;
     }
+
+    this.cdr.detectChanges();
+    void this.checkDeliveryEstimate();
   }
 
   // --------------------------------
@@ -442,9 +514,9 @@ if (!this.destroyed) {
   // --------------------------------
 
   selectImage(imageUrl: string): void {
-  this.selectedImage = imageUrl;
-  this.cdr.detectChanges();
-}
+    this.selectedImage = imageUrl;
+    this.cdr.detectChanges();
+  }
 
   onImageError(event: Event): void {
     const image = event.target as HTMLImageElement;
@@ -468,18 +540,20 @@ if (!this.destroyed) {
   }
 
   increaseQuantity(): void {
-  if (this.quantity < this.getAvailableStock()) {
-    this.quantity++;
-    this.cdr.detectChanges();
+    if (this.quantity < this.getAvailableStock()) {
+      this.quantity++;
+      this.cdr.detectChanges();
+      void this.checkDeliveryEstimate();
+    }
   }
-}
 
   decreaseQuantity(): void {
-  if (this.quantity > 1) {
-    this.quantity--;
-    this.cdr.detectChanges();
+    if (this.quantity > 1) {
+      this.quantity--;
+      this.cdr.detectChanges();
+      void this.checkDeliveryEstimate();
+    }
   }
-}
 
   canPurchase(): boolean {
     if (!this.product) {
@@ -513,13 +587,10 @@ if (!this.destroyed) {
   }
 
   private saveCartItems(items: any[]): void {
-  localStorage.setItem(
-    this.CART_STORAGE_KEY,
-    JSON.stringify(items)
-  );
+    localStorage.setItem(this.CART_STORAGE_KEY, JSON.stringify(items));
 
-  this.cdr.detectChanges();
-}
+    this.cdr.detectChanges();
+  }
 
   private createCartItem(): any {
     if (!this.product) {
@@ -533,14 +604,13 @@ if (!this.destroyed) {
       name: this.product.name,
       brand: this.product.brand,
       category: this.product.category,
-      image: variant?.imageUrl || this.selectedImage ||
-        this.product.images[0]?.url || '',
+      image: variant?.imageUrl || this.selectedImage || this.product.images[0]?.url || '',
       variantId: variant?.id || '',
       variantName: variant?.name || '',
       options: variant?.options || {},
       sku: variant?.sku || this.product.sku,
       price: this.getCurrentUnitPrice(),
-      quantity: this.quantity
+      quantity: this.quantity,
     };
   }
 
@@ -557,14 +627,12 @@ if (!this.destroyed) {
 
     const cart = this.getCartItems();
 
-    const existingIndex = cart.findIndex(item =>
-      item.productId === newItem.productId &&
-      item.variantId === newItem.variantId
+    const existingIndex = cart.findIndex(
+      (item) => item.productId === newItem.productId && item.variantId === newItem.variantId,
     );
 
     if (existingIndex >= 0) {
-      const updatedQuantity =
-        Number(cart[existingIndex].quantity || 0) + this.quantity;
+      const updatedQuantity = Number(cart[existingIndex].quantity || 0) + this.quantity;
 
       if (updatedQuantity > this.getAvailableStock()) {
         window.alert('Requested quantity exceeds available stock.');
@@ -582,25 +650,25 @@ if (!this.destroyed) {
     window.alert('Product added to cart successfully.');
   }
 
- buyNow(): void {
-  if (!this.canPurchase()) return;
+  buyNow(): void {
+    if (!this.canPurchase()) return;
 
-  const item = this.createCartItem();
+    const item = this.createCartItem();
 
-  if (!item) return;
+    if (!item) return;
 
-  // Selected product and quantity ko separate checkout draft mein save karo
-  sessionStorage.setItem(
-    'emporium_checkout_draft',
-    JSON.stringify({
-      type: 'single',
-      items: [item]
-    })
-  );
+    // Selected product and quantity ko separate checkout draft mein save karo
+    sessionStorage.setItem(
+      'emporium_checkout_draft',
+      JSON.stringify({
+        type: 'single',
+        items: [item],
+      }),
+    );
 
-  // Direct checkout page par navigate karo
-  void this.router.navigate(['/checkout']);
-}
+    // Direct checkout page par navigate karo
+    void this.router.navigate(['/checkout']);
+  }
 
   // --------------------------------
   // WhatsApp Enquiry
@@ -611,13 +679,8 @@ if (!this.destroyed) {
       return;
     }
 
-    if (
-      !this.adminWhatsAppNumber ||
-      this.adminWhatsAppNumber.includes('X')
-    ) {
-      window.alert(
-        'Please configure the admin WhatsApp number in product-detail.ts.'
-      );
+    if (!this.adminWhatsAppNumber || this.adminWhatsAppNumber.includes('X')) {
+      window.alert('Please configure the admin WhatsApp number in product-detail.ts.');
       return;
     }
 
@@ -629,11 +692,7 @@ if (!this.destroyed) {
 
     const productUrl = window.location.href;
 
-    const imageUrl =
-      variant?.imageUrl ||
-      this.selectedImage ||
-      product.images[0]?.url ||
-      '';
+    const imageUrl = variant?.imageUrl || this.selectedImage || product.images[0]?.url || '';
 
     const variantDetails = variant
       ? Object.entries(variant.options)
@@ -659,11 +718,10 @@ if (!this.destroyed) {
       `Product Image: ${imageUrl || 'Not available'}`,
       `Product Link: ${productUrl}`,
       '',
-      'Please share more details about ordering.'
+      'Please share more details about ordering.',
     ].join('\n');
 
-    const whatsappUrl =
-      `https://wa.me/${this.adminWhatsAppNumber}?text=${encodeURIComponent(message)}`;
+    const whatsappUrl = `https://wa.me/${this.adminWhatsAppNumber}?text=${encodeURIComponent(message)}`;
 
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   }

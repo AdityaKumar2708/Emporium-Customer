@@ -1,1 +1,71 @@
-<p>bestsellers works!</p>
+
+<section class="bestsellers-section">
+
+  <div class="section-header">
+    <div>
+      <span class="eyebrow">CUSTOMER FAVOURITES</span>
+      <h2>Our Bestsellers</h2>
+      <p>Discover the products everyone is loving.</p>
+    </div>
+
+    <a routerLink="/collections" class="view-all">
+      View All <span>→</span>
+    </a>
+  </div>
+
+  <div class="loading-state" *ngIf="loading">
+    <div class="loader"></div>
+    <p>Loading bestsellers...</p>
+  </div>
+
+  <div class="error-state" *ngIf="!loading && error">
+    Unable to load bestsellers. Please try again later.
+  </div>
+
+  <div class="empty-state"
+       *ngIf="!loading && !error && products.length === 0">
+    <p>Our bestsellers are coming soon.</p>
+  </div>
+
+  <div class="products-grid" *ngIf="!loading && products.length > 0">
+
+    <article class="product-card" *ngFor="let product of products">
+
+      <a [routerLink]="['/product', product.id]" class="product-image">
+        <img
+          [src]="getImage(product)"
+          [alt]="product.name"
+          loading="lazy"
+        />
+
+        <span class="bestseller-badge">BESTSELLER</span>
+      </a>
+
+      <div class="product-info">
+        <span class="product-brand" *ngIf="product.brand">
+          {{ product.brand }}
+        </span>
+
+        <a [routerLink]="['/product', product.id]" class="product-name">
+          {{ product.name }}
+        </a>
+
+        <div class="product-bottom">
+          <span class="product-price">
+            {{ formatPrice(product.price) }}
+          </span>
+
+          <a
+            [routerLink]="['/product', product.id]"
+            class="view-product"
+            aria-label="View product">
+            →
+          </a>
+        </div>
+      </div>
+
+    </article>
+
+  </div>
+
+</section>

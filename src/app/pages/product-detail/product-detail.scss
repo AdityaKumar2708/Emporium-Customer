@@ -1107,3 +1107,98 @@
     display: none;
   }
 }
+
+
+/* =====================================
+   Delivery Information
+===================================== */
+
+.product-service-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 22px;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.product-service-info .service-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.product-service-info .service-info-item:last-child {
+  border-bottom: none;
+}
+
+.product-service-info .service-info-item > i {
+  font-size: 21px;
+  color: #333;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.product-service-info .service-info-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.product-service-info .service-info-item strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+.product-service-info .service-info-item span {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #666;
+  overflow-wrap: anywhere;
+}
+
+/* Delivery date emphasis */
+.product-service-info .delivery-info-item {
+  background: #fafafa;
+}
+
+.product-service-info .delivery-info-item > i {
+  color: #287a4b;
+}
+
+.product-service-info .delivery-info-item span strong {
+  color: #287a4b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+  .product-service-info {
+    margin-top: 18px;
+    border-radius: 10px;
+  }
+
+  .product-service-info .service-info-item {
+    padding: 14px 12px;
+    gap: 11px;
+  }
+
+  .product-service-info .service-info-item > i {
+    font-size: 19px;
+  }
+
+  .product-service-info .service-info-item strong {
+    font-size: 13px;
+  }
+
+  .product-service-info .service-info-item span {
+    font-size: 12px;
+  }
+}

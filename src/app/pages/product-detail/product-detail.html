@@ -248,27 +248,54 @@
 
         </button>
 
+
         <!-- Service Information -->
         <div class="product-service-info">
 
-          <div class="service-info-item">
+          <!-- Delivery Information -->
+          <div class="service-info-item delivery-info-item">
             <i class="bi bi-truck"></i>
+
             <div>
               <strong>Delivery Information</strong>
-              <span>Delivery details available at checkout.</span>
+
+              <span *ngIf="defaultAddress">
+        Delivering to {{ defaultAddress.city }},
+        {{ defaultAddress.pincode }}
+      </span>
+
+              <span *ngIf="isCheckingDelivery">
+        Checking expected delivery date...
+      </span>
+
+              <span *ngIf="expectedDeliveryDate && !isCheckingDelivery">
+        Expected Delivery: {{ expectedDeliveryDate }}
+      </span>
+
+              <span *ngIf="deliveryError">
+        {{ deliveryError }}
+      </span>
+
+              <span *ngIf="!defaultAddress && !deliveryError">
+        Add a default address to check delivery date.
+      </span>
             </div>
           </div>
 
+          <!-- Secure Checkout -->
           <div class="service-info-item">
             <i class="bi bi-shield-check"></i>
+
             <div>
               <strong>Secure Checkout</strong>
               <span>Safe and secure ordering experience.</span>
             </div>
           </div>
 
+          <!-- Customer Support -->
           <div class="service-info-item">
             <i class="bi bi-headset"></i>
+
             <div>
               <strong>Customer Support</strong>
               <span>Need help? Contact our team.</span>
@@ -276,6 +303,7 @@
           </div>
 
         </div>
+
 
       </section>
 

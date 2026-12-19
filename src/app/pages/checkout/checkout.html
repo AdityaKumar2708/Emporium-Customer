@@ -43,6 +43,7 @@
                 {{ address.pincode }}
               </p>
               <p>Phone: {{ address.phoneNumber }}</p>
+              <p>Email: {{ address.email || 'Not provided' }}</p>
             </div>
 
             <button type="button" class="edit-btn" (click)="openAddressForm(address); $event.stopPropagation()">
@@ -73,6 +74,18 @@
               Phone Number
               <input type="tel" maxlength="10" [value]="addressForm.phoneNumber"
                 (input)="addressForm.phoneNumber = $any($event.target).value" placeholder="10-digit mobile number" />
+            </label>
+
+            <label>
+              Email Address
+              <input
+                type="email"
+                [value]="addressForm.email"
+                (input)="addressForm.email = $any($event.target).value"
+                placeholder="Enter email address"
+                autocomplete="email"
+                required
+              />
             </label>
 
             <label class="full-width">
