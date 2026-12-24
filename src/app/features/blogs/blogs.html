@@ -1,1 +1,215 @@
-<p>blogs works!</p>
+<section class="blogs-page">
+
+  <!-- HERO -->
+  <section class="blogs-hero">
+
+    <div class="hero-decoration hero-decoration-one"></div>
+    <div class="hero-decoration hero-decoration-two"></div>
+
+    <div class="blogs-hero-content">
+
+      <span class="eyebrow">THE EMPORIUM JOURNAL</span>
+
+      <h1>
+        A Little Inspiration.<br />
+        <span>A Lot of Creativity.</span>
+      </h1>
+
+      <p>
+        Discover creative ideas, handmade stories and inspiration
+        for your next beautiful creation.
+      </p>
+
+      <div class="hero-bottom">
+        <span class="hero-line"></span>
+        <span>A World of Creativity</span>
+      </div>
+
+    </div>
+
+    <div class="blogs-hero-art">
+      <div class="hero-art-circle"></div>
+
+      <div class="hero-art-main">
+        <span>🌷</span>
+        <h3>Make it<br />Beautiful.</h3>
+      </div>
+
+      <div class="hero-art-small">
+        <span>✦</span>
+        <p>Ideas made<br />with love.</p>
+      </div>
+
+      <div class="hero-art-flower">✿</div>
+    </div>
+
+  </section>
+
+  <!-- INTRO -->
+  <section class="blogs-intro">
+
+    <div>
+      <span class="eyebrow">EXPLORE OUR WORLD</span>
+
+      <h2>
+        Stories for the<br />
+        <span>Creative Soul.</span>
+      </h2>
+    </div>
+
+    <p>
+      From DIY craft ideas to beautiful floral inspiration,
+      explore a world filled with imagination, creativity
+      and handmade happiness.
+    </p>
+
+  </section>
+
+  <!-- BLOG CONTROLS -->
+  <section class="blog-library">
+
+    <div class="blog-library-heading">
+
+      <div>
+        <span class="eyebrow">THE CREATIVE COLLECTION</span>
+        <h2>Explore Our Stories</h2>
+      </div>
+
+      <div class="blog-search">
+
+        <span class="search-icon">⌕</span>
+
+        <input type="text" [(ngModel)]="searchText" placeholder="Search inspiration..." aria-label="Search blogs" />
+
+        <button *ngIf="searchText" type="button" class="clear-search" (click)="clearSearch()" aria-label="Clear search">
+          ×
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- CATEGORY FILTERS -->
+    <div class="blog-categories">
+
+      <button *ngFor="let category of categories" type="button" [class.active]="selectedCategory === category"
+        (click)="selectCategory(category)">
+        {{ category }}
+      </button>
+
+    </div>
+
+    <!-- BLOG GRID -->
+    <div class="blog-grid" *ngIf="filteredBlogs.length > 0">
+
+      <article class="blog-card" *ngFor="let blog of filteredBlogs">
+
+        <div class="blog-art" [ngClass]="blog.artClass">
+
+          <span class="blog-art-number">
+            0{{ blog.id }}
+          </span>
+
+          <div class="blog-art-circle"></div>
+
+          <span class="blog-art-emoji">
+            {{ blog.emoji }}
+          </span>
+
+          <span class="blog-art-sparkle">✦</span>
+
+          <span class="blog-art-caption">
+            Made with love
+          </span>
+
+        </div>
+
+        <div class="blog-card-content">
+
+          <div class="blog-card-meta">
+            <span class="blog-category-label">
+              {{ blog.category }}
+            </span>
+
+            <span class="blog-read-time">
+              {{ blog.readTime }}
+            </span>
+          </div>
+
+          <h3>{{ blog.title }}</h3>
+
+          <p>{{ blog.description }}</p>
+
+          <div class="blog-card-footer">
+
+            <span>{{ blog.date }}</span>
+
+            <button type="button" class="read-more" [attr.aria-label]="'Read ' + blog.title" disabled
+              title="Full article coming soon">
+              Read Story
+              <span>→</span>
+            </button>
+
+          </div>
+
+        </div>
+
+      </article>
+
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div class="blog-empty" *ngIf="filteredBlogs.length === 0">
+
+      <span>🌷</span>
+
+      <h3>No stories found.</h3>
+
+      <p>
+        Try another search or explore a different category.
+      </p>
+
+      <button type="button" (click)="selectedCategory = 'All'; clearSearch()">
+        View All Stories
+      </button>
+
+    </div>
+
+  </section>
+
+  <!-- CREATIVE BANNER -->
+  <section class="blogs-banner">
+
+    <div class="banner-decoration">✿</div>
+
+    <div class="banner-content">
+
+      <span class="eyebrow">A MOMENT OF INSPIRATION</span>
+
+      <h2>
+        Create Something<br />
+        <span>Beautiful Today.</span>
+      </h2>
+
+      <p>
+        Every little idea has the potential to become
+        something extraordinary.
+      </p>
+
+      <div class="banner-signature">
+        EMPORIUM™
+        <span>A World of Creativity</span>
+      </div>
+
+    </div>
+
+    <div class="banner-art">
+      <span>🎨</span>
+      <span>🌸</span>
+      <span>🎀</span>
+      <span>✨</span>
+    </div>
+
+  </section>
+
+</section>
