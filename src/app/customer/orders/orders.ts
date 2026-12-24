@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   collection,
-  getDocs,
+  onSnapshot,
   query,
   where
 } from 'firebase/firestore';
@@ -36,9 +36,12 @@ interface OrderReturnRequest {
   reason?: string;
   status?: string;
   requestedAt?: any;
-  reverseShipmentStatus?: string;
   refundStatus?: string;
   adminNote?: string;
+  reverseAwbNumber?: string;
+  reverseCourierName?: string;
+  reverseTrackingUrl?: string;
+  reverseShipmentStatus?: string;
 }
 
 interface OrderAddress {
@@ -84,6 +87,15 @@ interface CustomerOrder {
   deliveredAt?: any;
   cancellation?: OrderCancellation;
   returnRequest?: OrderReturnRequest;
+
+  cancellationRequest?: {
+  status?: string;
+  reason?: string;
+  adminComment?: string;
+  requestedAt?: any;
+  reviewedAt?: any;
+  reviewedBy?: string;
+};
 }
 
 @Component({
@@ -95,6 +107,7 @@ interface CustomerOrder {
 })
 export class Orders implements OnInit, OnDestroy {
   private authUnsubscribe?: Unsubscribe;
+  private ordersUnsubscribe?: Unsubscribe;
   orders: CustomerOrder[] = [];
   loading = true;
   errorMessage = '';
@@ -104,6 +117,11 @@ export class Orders implements OnInit, OnDestroy {
   selectedCancelOrder: CustomerOrder | null = null;
   selectedCancelReason = '';
   cancelSubmitting = false;
+  showReturnModal = false;
+  returnSubmitting = false;
+  selectedReturnOrder: CustomerOrder | null = null;
+  selectedReturnType: 'return' | 'exchange' = 'return';
+  selectedReturnReason = '';
 
   readonly ADMIN_WHATSAPP_NUMBER = '918329212364';
 
@@ -144,8 +162,8 @@ export class Orders implements OnInit, OnDestroy {
 
       const ordersQuery = query(ordersRef, where('userId', '==', user.uid));
 
-      const snapshot = await getDocs(ordersQuery);
-
+      this.ordersUnsubscribe?.();
+      this.ordersUnsubscribe = onSnapshot(ordersQuery, (snapshot) => {
       this.orders = snapshot.docs.map((orderDoc) => {
         const data = orderDoc.data();
 
@@ -167,6 +185,7 @@ export class Orders implements OnInit, OnDestroy {
 
           deliveredAt: data['deliveredAt'] || null,
           cancellation: data['cancellation'] || null,
+          cancellationRequest: data['cancellationRequest'] || null,
           returnRequest: data['returnRequest'] || null,
 
           shipping: {
@@ -180,6 +199,13 @@ export class Orders implements OnInit, OnDestroy {
       this.orders.sort((a, b) => {
         return this.getTimestamp(b.createdAt) - this.getTimestamp(a.createdAt);
       });
+      this.loading = false;
+      this.cdr.detectChanges();
+      }, (error: any) => {
+        this.errorMessage = `${error?.code || 'Unknown error'}: ${error?.message || 'Unable to load orders'}`;
+        this.loading = false;
+        this.cdr.detectChanges();
+      });
     } catch (error: any) {
       console.error('ORDERS ERROR:', error);
       console.error('ERROR CODE:', error?.code);
@@ -187,7 +213,7 @@ export class Orders implements OnInit, OnDestroy {
 
       this.errorMessage = `${error?.code || 'Unknown error'}: ${error?.message || 'Unable to load orders'}`;
     } finally {
-      this.loading = false;
+      if (!this.ordersUnsubscribe) this.loading = false;
       this.cdr.detectChanges();
     }
   }
@@ -225,10 +251,11 @@ export class Orders implements OnInit, OnDestroy {
   // ======================================================
 
   private functions = getFunctions();
+  private cancellationFunctions = getFunctions(undefined, 'asia-south1');
 
   cancelReasons = ['Changed my mind', 'Ordered by mistake', 'Delivery taking too long', 'Other'];
 
-  returnReasons = ['Did not like the item', 'Mismatched item delivered'];
+  returnReasons = ['Received a damaged item', 'Wrong item delivered', 'Item is defective', 'Item does not match the description', 'Other'];
 
   private normalizeStatus(status: string): string {
     return String(status || '')
@@ -237,7 +264,19 @@ export class Orders implements OnInit, OnDestroy {
   }
 
   canCancelOrder(order: CustomerOrder): boolean {
-    const status = this.normalizeStatus(order.orderStatus);
+  const cancellationStatus = String(
+  order.cancellationRequest?.status || ''
+).toLowerCase();
+
+  if (
+    ['processing', 'pending', 'requested', 'accepted'].includes(
+      cancellationStatus
+    )
+  ) {
+    return false;
+  }
+
+  const status = this.normalizeStatus(order.orderStatus);
 
     const blockedStatuses = [
       'cancelled',
@@ -248,6 +287,9 @@ export class Orders implements OnInit, OnDestroy {
       'delivered',
       'failed',
     ];
+
+    const courierStatus = this.normalizeStatus(order.shipping?.shippingStatus || '');
+    if (['picked_up', 'in_transit', 'out_for_delivery', 'delivered'].includes(courierStatus)) return false;
 
     if (blockedStatuses.includes(status)) {
       return false;
@@ -303,24 +345,21 @@ export class Orders implements OnInit, OnDestroy {
 
       const callable = httpsCallable<
         { razorpayOrderId: string; reason: string },
-        { success: boolean; message: string; refundStatus?: string }
-      >(this.functions, 'customerCancelOrder');
+        { success: boolean; message: string; refundStatus?: string; shipmentCancelled?: boolean }
+      >(this.cancellationFunctions, 'customerCancelOrder');
 
       const result = await callable({
         razorpayOrderId: order.id,
         reason,
       });
 
-
       this.showCancelModal = false;
-
-      await this.loadOrders();
 
       alert(result.data.message || 'Cancellation request submitted.');
 
       const message =
         `Hello Admin,\n\n` +
-        `I have requested cancellation of my order.\n\n` +
+        `${result.data.shipmentCancelled ? 'My shipment has been cancelled in Shipmozo.' : 'I have requested order cancellation.'}\n\n` +
         `Order ID: ${order.id}\n` +
         `Reason: ${reason}\n` +
         `Order Total: ${this.formatPrice(order.total)}\n\n` +
@@ -334,6 +373,11 @@ export class Orders implements OnInit, OnDestroy {
       console.error('ERROR CODE:', error?.code);
       console.error('ERROR MESSAGE:', error?.message);
       console.error('ERROR DETAILS:', error?.details);
+
+      if (error?.code === 'functions/already-exists') {
+        alert('Cancellation request is already being processed. The app will show the confirmed shipment status once Shipmozo reports it.');
+        return;
+      }
 
       alert(
         `Cancellation Failed\n\n` +
@@ -376,12 +420,16 @@ export class Orders implements OnInit, OnDestroy {
     return new Date() <= deadline;
   }
 
-  // Check if request already exists
-  hasReturnRequest(order: CustomerOrder): boolean {
-    const status = order.returnRequest?.status;
+  // Check if a return / exchange request already exists
+hasReturnRequest(order: CustomerOrder): boolean {
+  const status = String(order.returnRequest?.status || '')
+    .trim()
+    .toLowerCase();
 
-    return !!status && status !== 'rejected';
-  }
+  // Any existing request blocks another submission,
+  // including pending, accepted, rejected, and completed.
+  return status.length > 0;
+}
 
   // Cancel order
   async cancelOrder(order: CustomerOrder): Promise<void> {
@@ -420,14 +468,14 @@ export class Orders implements OnInit, OnDestroy {
       this.cdr.detectChanges();
 
       const callable = httpsCallable<
-        { orderId: string; reason: string },
-        { success: boolean; message: string; refundStatus?: string }
-      >(this.functions, 'customerCancelOrder');
+  { razorpayOrderId: string; reason: string },
+  { success: boolean; message: string; refundStatus?: string; shipmentCancelled?: boolean }
+>(this.cancellationFunctions, 'customerCancelOrder');
 
-      const result = await callable({
-        orderId: order.id,
-        reason,
-      });
+const result = await callable({
+  razorpayOrderId: order.id,
+  reason,
+});
 
       alert(result.data.message || 'Order cancellation request processed.');
 
@@ -454,33 +502,26 @@ export class Orders implements OnInit, OnDestroy {
       return;
     }
 
-    const reasonText = this.returnReasons
-      .map((reason, index) => `${index + 1}. ${reason}`)
-      .join('\n');
+    this.selectedReturnOrder = order;
+    this.selectedReturnType = type;
+    this.selectedReturnReason = '';
+    this.showReturnModal = true;
+  }
 
-    const choice = prompt(
-      `Select ${type} reason:\n\n${reasonText}\n\nEnter 1-${this.returnReasons.length}`,
-    );
+  closeReturnModal(): void {
+    if (this.returnSubmitting) return;
+    this.showReturnModal = false;
+    this.selectedReturnOrder = null;
+    this.selectedReturnReason = '';
+  }
 
-    if (choice === null) {
-      return;
-    }
-
-    const index = Number(choice) - 1;
-
-    if (!Number.isInteger(index) || index < 0 || index >= this.returnReasons.length) {
-      alert('Invalid reason.');
-      return;
-    }
-
-    const reason = this.returnReasons[index];
-
-    if (!confirm(`Submit ${type.toUpperCase()} request?\nReason: ${reason}`)) {
-      return;
-    }
-
+  async submitReturnRequest(): Promise<void> {
+    const order = this.selectedReturnOrder;
+    const reason = this.selectedReturnReason;
+    const type = this.selectedReturnType;
+    if (!order || !reason) { alert('Please select a reason.'); return; }
     try {
-      this.loading = true;
+      this.returnSubmitting = true;
       this.cdr.detectChanges();
 
       const callable = httpsCallable<
@@ -501,16 +542,16 @@ export class Orders implements OnInit, OnDestroy {
         reason,
         type,
       });
-
-      alert(result.data.message || 'Return / Exchange request submitted.');
-
-      await this.loadOrders();
+      this.returnSubmitting = false;
+      this.closeReturnModal();
+      const message = `Hello Admin,\n\nI am requesting a ${type} for my delivered order.\n\nOrder ID: ${order.id}\nReason: ${reason}\nOrder total: ${this.formatPrice(order.total)}\n\nPlease review this request and update me on approval and reverse pickup.`;
+      window.location.href = `https://wa.me/${this.ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
     } catch (error: any) {
       console.error('RETURN REQUEST ERROR:', error);
 
       alert(error?.message || 'Unable to submit request. Please try again.');
     } finally {
-      this.loading = false;
+      this.returnSubmitting = false;
       this.cdr.detectChanges();
     }
   }
@@ -607,6 +648,29 @@ export class Orders implements OnInit, OnDestroy {
     return date;
   }
 
+  formatExpectedDelivery(value: string | any): string {
+    if (!value) return 'Date unavailable';
+
+    // Handle Firestore Timestamp, Date, or an ETA date string.
+    const date = value?.toDate
+      ? value.toDate()
+      : value instanceof Date
+        ? value
+        : new Date(value);
+
+    if (isNaN(date.getTime())) {
+      // If Shipmozo returns a human-readable ETA string, display it as received.
+      return String(value);
+    }
+
+    return date.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      weekday: 'long'
+    });
+  }
+
   hasTracking(order: CustomerOrder): boolean {
     return !!(
       (order.shipping?.trackingNumber || order.shipping?.awbNumber) &&
@@ -627,6 +691,7 @@ export class Orders implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.authUnsubscribe?.();
+    this.ordersUnsubscribe?.();
   }
 
   trackShipment(order: CustomerOrder): void {

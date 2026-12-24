@@ -108,8 +108,8 @@
           </div>
 
           <span class="shipment-status">
-      {{ getShippingStatus(order) }}
-    </span>
+            {{ getShippingStatus(order) }}
+          </span>
         </div>
 
         <div class="tracking-number-row">
@@ -118,10 +118,7 @@
             <strong>{{ order.shipping?.trackingNumber }}</strong>
           </div>
 
-          <button
-            type="button"
-            class="copy-btn"
-            (click)="copyTrackingNumber(order.shipping?.trackingNumber)">
+          <button type="button" class="copy-btn" (click)="copyTrackingNumber(order.shipping?.trackingNumber)">
             <i class="bi bi-copy"></i>
             Copy
           </button>
@@ -146,15 +143,18 @@
 
         </div>
 
-        <button
-          type="button"
-          class="track-btn"
-          (click)="trackShipment(order)">
+        <button type="button" class="track-btn" (click)="trackShipment(order)">
           Track Shipment
           <i class="bi bi-arrow-up-right"></i>
         </button>
 
       </section>
+
+      <!-- Expected Delivery -->
+      <div class="expected-delivery" *ngIf="order.paymentStatus === 'paid' && order.shipping?.estimatedDelivery">
+        <i class="bi bi-calendar-check"></i>
+        <span>Arriving on <strong>{{ formatExpectedDelivery(order.shipping?.estimatedDelivery || '') }}</strong></span>
+      </div>
 
       <!-- Awaiting Dispatch -->
       <div class="awaiting-dispatch" *ngIf="order.paymentStatus === 'paid' && !hasTracking(order)">
@@ -201,19 +201,13 @@
         <!-- Customer Order Actions -->
         <div class="order-actions">
 
-          <button
-            *ngIf="canCancelOrder(order)"
-            type="button"
-            class="cancel-order-btn"
-            (click)="openCancelModal(order)">
+          <button *ngIf="canCancelOrder(order)" type="button" class="cancel-order-btn" (click)="openCancelModal(order)">
             <i class="bi bi-x-circle"></i>
             Cancel Order
           </button>
 
           <!-- Dispatched Cancellation Message -->
-          <p
-            class="cancel-disabled-message"
-            *ngIf="
+          <p class="cancel-disabled-message" *ngIf="
       ['dispatched', 'shipped', 'out_for_delivery'].includes(
         order.orderStatus
       )
@@ -224,25 +218,17 @@
           </p>
 
           <!-- Return / Exchange -->
-          <div
-            class="return-actions"
-            *ngIf="isDelivered(order)">
+          <div class="return-actions" *ngIf="isDelivered(order)">
 
             <ng-container *ngIf="!hasReturnRequest(order) && isReturnEligible(order)">
 
-              <button
-                type="button"
-                class="return-btn"
-                (click)="requestReturnExchange(order, 'return')">
+              <button type="button" class="return-btn" (click)="requestReturnExchange(order, 'return')">
 
                 Return Order
 
               </button>
 
-              <button
-                type="button"
-                class="exchange-btn"
-                (click)="requestReturnExchange(order, 'exchange')">
+              <button type="button" class="exchange-btn" (click)="requestReturnExchange(order, 'exchange')">
 
                 Exchange Order
 
@@ -251,46 +237,85 @@
             </ng-container>
 
             <!-- Expired Window -->
-            <p
-              class="return-expired-message"
-              *ngIf="!isReturnEligible(order) && !hasReturnRequest(order)">
+            <p class="return-expired-message" *ngIf="!isReturnEligible(order) && !hasReturnRequest(order)">
 
               Return window has expired. Returns are only accepted within 5 days of delivery.
 
             </p>
 
             <!-- Request Status -->
-            <div
-              class="return-request-status"
-              *ngIf="hasReturnRequest(order)">
+            <div class="return-request-status" *ngIf="hasReturnRequest(order)">
 
               <strong>Return / Exchange Status</strong>
 
               <p>{{ getReturnStatus(order) }}</p>
 
-              <p *ngIf="order.returnRequest?.adminNote">
-                Admin Note: {{ order.returnRequest?.adminNote }}
+              <p *ngIf="order.returnRequest as returnReq">
+                <span *ngIf="returnReq.adminNote">
+                  Admin Note: {{ returnReq.adminNote }}
+                </span>
               </p>
 
-              <p *ngIf="order.returnRequest?.refundStatus">
-                Refund: {{ order.returnRequest?.refundStatus | titlecase }}
+              <p *ngIf="order.returnRequest as returnReq">
+                <span *ngIf="returnReq.refundStatus">
+                  Refund: {{ returnReq.refundStatus | titlecase }}
+                </span>
               </p>
+
+              <p *ngIf="order.returnRequest?.reverseShipmentStatus">
+                Reverse pickup: {{ order.returnRequest?.reverseShipmentStatus | titlecase }}
+                <span *ngIf="order.returnRequest?.reverseCourierName"> · {{ order.returnRequest?.reverseCourierName }}</span>
+                <span *ngIf="order.returnRequest?.reverseAwbNumber"> · AWB {{ order.returnRequest?.reverseAwbNumber }}</span>
+              </p>
+              <a *ngIf="order.returnRequest?.reverseTrackingUrl" [href]="order.returnRequest?.reverseTrackingUrl" target="_blank" rel="noopener noreferrer">Track return pickup</a>
 
             </div>
 
           </div>
 
+          <!-- Cancellation Status -->
+          <div class="cancellation-status-box" *ngIf="order.cancellationRequest as cancelReq">
+
+            <ng-container *ngIf="cancelReq.status">
+
+              <h4>Cancellation Status</h4>
+
+              <p>
+                Request Status:
+                <strong>{{ cancelReq.status | titlecase }}</strong>
+              </p>
+
+              <p>
+                Customer Reason:
+                <strong>{{ cancelReq.reason || 'Not provided' }}</strong>
+              </p>
+
+              <p *ngIf="cancelReq.adminComment">
+                Admin Response:
+                <strong>{{ cancelReq.adminComment }}</strong>
+              </p>
+
+            </ng-container>
+
+          </div>
+
           <!-- Cancellation Refund Status -->
-          <div
-            class="cancel-refund-status"
-            *ngIf="order.cancellation">
+          <div class="refund-status-box" *ngIf="order.cancellationRequest as cancelReq">
 
-            <strong>Cancellation Reason:</strong>
-            {{ order.cancellation.reason }}
+            <ng-container *ngIf="cancelReq.status === 'accepted'">
 
-            <p *ngIf="getRefundStatus(order)">
-              Refund Status: {{ getRefundStatus(order) }}
-            </p>
+              <h4>Refund Status</h4>
+
+              <p>
+                <strong>{{ getRefundStatus(order) | titlecase }}</strong>
+              </p>
+
+              <p>
+                Cancellation accepted by Admin.
+                Shipment cancellation and refund are processed separately.
+              </p>
+
+            </ng-container>
 
           </div>
 
@@ -304,15 +329,36 @@
 
 </div>
 
-<!-- Cancel Order Modal -->
-<div
-  class="cancel-modal-overlay"
-  *ngIf="showCancelModal"
-  (click)="closeCancelModal()">
+<div class="cancel-modal-overlay" *ngIf="showReturnModal" (click)="closeReturnModal()">
+  <div class="cancel-modal" (click)="$event.stopPropagation()">
+    <div class="cancel-modal-header">
+      <div>
+        <span class="modal-eyebrow">{{ selectedReturnType | uppercase }} REQUEST</span>
+        <h2>Why are you requesting this?</h2>
+        <p>Order #{{ selectedReturnOrder?.id }}</p>
+      </div>
+      <button type="button" class="modal-close-btn" [disabled]="returnSubmitting" (click)="closeReturnModal()">&times;</button>
+    </div>
+    <div class="cancel-modal-body">
+      <label class="reason-option" *ngFor="let reason of returnReasons">
+        <input type="radio" name="returnReason" [value]="reason" [(ngModel)]="selectedReturnReason" [disabled]="returnSubmitting">
+        <span class="radio-custom"></span>
+        <span class="reason-text">{{ reason }}</span>
+      </label>
+    </div>
+    <div class="cancel-modal-footer">
+      <button type="button" (click)="closeReturnModal()" [disabled]="returnSubmitting">Keep order</button>
+      <button type="button" (click)="submitReturnRequest()" [disabled]="returnSubmitting || !selectedReturnReason">
+        {{ returnSubmitting ? 'Sending…' : 'Send request to admin' }}
+      </button>
+    </div>
+  </div>
+</div>
 
-  <div
-    class="cancel-modal"
-    (click)="$event.stopPropagation()">
+<!-- Cancel Order Modal -->
+<div class="cancel-modal-overlay" *ngIf="showCancelModal" (click)="closeCancelModal()">
+
+  <div class="cancel-modal" (click)="$event.stopPropagation()">
 
     <div class="cancel-modal-header">
       <div>
@@ -323,11 +369,7 @@
         </p>
       </div>
 
-      <button
-        type="button"
-        class="modal-close-btn"
-        [disabled]="cancelSubmitting"
-        (click)="closeCancelModal()">
+      <button type="button" class="modal-close-btn" [disabled]="cancelSubmitting" (click)="closeCancelModal()">
         &times;
       </button>
     </div>
@@ -338,15 +380,9 @@
         Please select a cancellation reason
       </p>
 
-      <label
-        class="reason-option"
-        *ngFor="let reason of cancelReasons">
+      <label class="reason-option" *ngFor="let reason of cancelReasons">
 
-        <input
-          type="radio"
-          name="cancelReason"
-          [value]="reason"
-          [(ngModel)]="selectedCancelReason"
+        <input type="radio" name="cancelReason" [value]="reason" [(ngModel)]="selectedCancelReason"
           [disabled]="cancelSubmitting">
 
         <span class="radio-custom"></span>
@@ -366,18 +402,11 @@
 
     <div class="cancel-modal-footer">
 
-      <button
-        type="button"
-        class="modal-secondary-btn"
-        [disabled]="cancelSubmitting"
-        (click)="closeCancelModal()">
+      <button type="button" class="modal-secondary-btn" [disabled]="cancelSubmitting" (click)="closeCancelModal()">
         Keep Order
       </button>
 
-      <button
-        type="button"
-        class="modal-submit-btn"
-        [disabled]="!selectedCancelReason || cancelSubmitting"
+      <button type="button" class="modal-submit-btn" [disabled]="!selectedCancelReason || cancelSubmitting"
         (click)="submitCancelRequest()">
 
         <span *ngIf="!cancelSubmitting">

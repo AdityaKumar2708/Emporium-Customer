@@ -162,6 +162,10 @@ service cloud.firestore {
       'shipping',
       'cancelledAt',
       'cancellationReason',
+      'cancellationRequest',
+      'cancellation',
+      'returnRequest',
+      'deliveredAt',
       'updatedAt'
     ]);
 

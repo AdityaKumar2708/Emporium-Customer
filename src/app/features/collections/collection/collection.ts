@@ -1,12 +1,14 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectorRef } from '@angular/core';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 
 import { collection, getDocs, query, where } from 'firebase/firestore';
+import { Subscription } from 'rxjs';
 
 import { getAuth } from 'firebase/auth';
 import { db } from '../../../core/services/firebase';
+import { CatalogService, StoreCategory } from '../../../core/services/catalog.service';
 
 interface ProductVariant {
   id?: string;
@@ -22,6 +24,7 @@ interface Product {
   id: string;
   name: string;
   category: string;
+  categoryId?: string;
   brand?: string;
   price?: number | string;
   customerPrice?: number | string;
@@ -32,11 +35,8 @@ interface Product {
   description?: string;
 }
 
-interface Category {
-  name: string;
-  slug: string;
+interface Category extends StoreCategory {
   products: Product[];
-  categoryId?: string;
 }
 
 interface CartItem {
@@ -60,18 +60,25 @@ interface CartItem {
   templateUrl: './collection.html',
   styleUrl: './collection.scss',
 })
-export class Collection implements OnInit {
+export class Collection implements OnInit, OnDestroy {
   isLoading = true;
   errorMessage = '';
 
   private readonly cartKey = 'emporium_cart';
 
   categories: Category[] = [];
+  private activeCategories: StoreCategory[] = [];
+  private activeProducts: Product[] = [];
+  private selectedCategoryKey = '';
+  categoryNotFound = false;
+  private categoriesSubscription?: Subscription;
+  private routeSubscription?: Subscription;
 
   constructor(
     private router: Router,
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
+    readonly catalog: CatalogService,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -81,8 +88,23 @@ export class Collection implements OnInit {
       console.warn('Auth state restoration failed:', error);
     }
 
+    this.categoriesSubscription = this.catalog.activeCategories$.subscribe({
+      next: categories => {
+        this.activeCategories = categories;
+        this.applyCategoryFilter();
+      },
+      error: error => {
+        console.error('Collection category loading failed:', error);
+        this.errorMessage = 'Unable to load collections. Please try again.';
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+    });
+    this.routeSubscription = this.route.queryParamMap.subscribe(params => {
+      this.selectedCategoryKey = params.get('category') || '';
+      this.applyCategoryFilter();
+    });
     await this.loadProducts();
-    this.scrollToSelectedCategory();
   }
 
   async loadProducts(): Promise<void> {
@@ -91,26 +113,12 @@ export class Collection implements OnInit {
     this.cdr.detectChanges();
 
     try {
-      const [categorySnapshot, productSnapshot] = await Promise.all([
-        getDocs(collection(db, 'categories')),
+      const productSnapshot = await getDocs(query(
+        collection(db, 'products'),
+        where('status', '==', 'active'),
+      ));
 
-        getDocs(query(collection(db, 'products'), where('status', '==', 'active'))),
-      ]);
-
-      const firebaseCategories: Category[] = categorySnapshot.docs
-        .map((document) => {
-          const data = document.data();
-
-          return {
-            name: String(data['name'] || '').trim(),
-            slug: String(data['slug'] || document.id).trim(),
-            categoryId: document.id,
-            products: [],
-          };
-        })
-        .filter((category) => category.name.length > 0);
-
-      const allProducts: Product[] = productSnapshot.docs.map((document) => {
+      this.activeProducts = productSnapshot.docs.map((document) => {
         const data = document.data();
 
         const images: { url: string }[] = Array.isArray(data['images'])
@@ -133,6 +141,7 @@ export class Collection implements OnInit {
           id: document.id,
           name: data['name'] || 'Untitled Product',
           category: data['category'] || '',
+          categoryId: typeof data['categoryId'] === 'string' ? data['categoryId'] : '',
           brand: data['brand'] || '',
           price: data['price'] ?? 0,
           customerPrice: data['customerPrice'] ?? null,
@@ -152,39 +161,52 @@ export class Collection implements OnInit {
           description: data['description'] || '',
         };
       });
-
-      this.categories = firebaseCategories.map((category) => {
-        const categoryName = this.normalizeCategory(category.name);
-        const categorySlug = this.normalizeCategory(category.slug);
-        const categoryId = this.normalizeCategory(category.categoryId || '');
-
-        return {
-          ...category,
-
-          products: allProducts.filter((product) => {
-            const productCategory = this.normalizeCategory(product.category);
-
-            return (
-              !!productCategory &&
-              (productCategory === categoryName ||
-                productCategory === categorySlug ||
-                productCategory === categoryId)
-            );
-          }),
-        };
-      });
-
-      console.log('FIREBASE CATEGORIES:', this.categories);
-      console.log('ACTIVE PRODUCTS:', allProducts.length);
+      this.applyCategoryFilter();
+      console.log('ACTIVE PRODUCTS:', this.activeProducts.length);
     } catch (error) {
       console.error('Collection loading failed:', error);
 
+      this.activeProducts = [];
       this.categories = [];
       this.errorMessage = 'Unable to load collections. Please try again.';
     } finally {
       this.isLoading = false;
       this.cdr.detectChanges();
     }
+  }
+
+  private applyCategoryFilter(): void {
+    const allCategories: Category[] = this.activeCategories.map(category => {
+      const adminCategoryId = category.categoryId || category.documentId;
+      const categoryName = this.normalizeCategory(category.name);
+      const categorySlug = this.normalizeCategory(category.slug);
+
+      return {
+        ...category,
+        products: this.activeProducts.filter(product => {
+          if (product.categoryId) {
+            return product.categoryId === adminCategoryId || product.categoryId === category.documentId;
+          }
+
+          const productCategory = this.normalizeCategory(product.category);
+          return productCategory === categoryName || productCategory === categorySlug;
+        }),
+      };
+    });
+
+    this.categories = this.selectedCategoryKey
+      ? allCategories.filter(category =>
+          category.categoryId === this.selectedCategoryKey ||
+          category.documentId === this.selectedCategoryKey ||
+          category.slug === this.selectedCategoryKey
+        )
+      : allCategories;
+    this.categoryNotFound = Boolean(this.selectedCategoryKey && !this.categories.length);
+    this.cdr.detectChanges();
+  }
+
+  get selectedCategoryName(): string {
+    return this.categories.length === 1 ? this.categories[0].name : '';
   }
 
   private normalizeCategory(value: string): string {
@@ -449,41 +471,15 @@ export class Collection implements OnInit {
   }
 
   trackByCategory(_index: number, category: Category): string {
-    return category.slug;
+    return this.catalog.categoryKey(category);
   }
 
   trackByProduct(_index: number, product: Product): string {
     return product.id;
   }
 
-  private scrollToSelectedCategory(): void {
-    this.route.queryParamMap.subscribe((params) => {
-      const categorySlug = params.get('category');
-
-      if (!categorySlug) return;
-
-      const scrollToSection = (attempt = 0): void => {
-        const section = document.getElementById(categorySlug);
-
-        if (section) {
-          section.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start',
-          });
-
-          return;
-        }
-
-        if (attempt < 30) {
-          setTimeout(() => {
-            scrollToSection(attempt + 1);
-          }, 100);
-        }
-      };
-
-      setTimeout(() => {
-        scrollToSection();
-      }, 100);
-    });
+  ngOnDestroy(): void {
+    this.categoriesSubscription?.unsubscribe();
+    this.routeSubscription?.unsubscribe();
   }
 }

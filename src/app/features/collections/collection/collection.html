@@ -9,7 +9,7 @@
       <span>Collections</span>
     </div>
 
-    <h1>Our Collections</h1>
+    <h1>{{ selectedCategoryName || 'Our Collections' }}</h1>
     <p>Explore our complete range of creative supplies and products.</p>
   </section>
 
@@ -30,10 +30,14 @@
   <!-- Category Sections -->
   <ng-container *ngIf="!isLoading && !errorMessage">
 
+    <div class="collection-no-categories" *ngIf="categoryNotFound">
+      <p>This collection is no longer available.</p>
+    </div>
+
     <section
       class="category-section"
       *ngFor="let category of categories; trackBy: trackByCategory"
-      [id]="category.slug">
+      [id]="catalog.categoryKey(category)">
 
       <!-- Category Heading -->
       <div class="category-heading">
@@ -188,7 +192,7 @@
     <!-- No Categories -->
     <div
       class="collection-no-categories"
-      *ngIf="!categories.length">
+      *ngIf="!categories.length && !categoryNotFound">
 
       <p>No collections are available right now.</p>
 

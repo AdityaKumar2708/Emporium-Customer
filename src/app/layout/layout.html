@@ -190,12 +190,16 @@
         <div class="collection-list" *ngIf="isCollectionsOpen">
 
           <a *ngFor="let category of collections" [routerLink]="['/collections']"
-            [queryParams]="{ category: category.slug }" routerLinkActive="active" class="collection-link"
+            [queryParams]="{ category: catalog.categoryKey(category) }" routerLinkActive="active" class="collection-link"
             (click)="closeSidebar()">
 
             {{ category.name }}
 
           </a>
+
+          <span class="collection-link collection-empty" *ngIf="collections.length === 0">
+            No collections available
+          </span>
 
         </div>
 

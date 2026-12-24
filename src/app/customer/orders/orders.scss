@@ -862,6 +862,7 @@
 }
 
 @media (max-width: 480px) {
+
   .cancel-modal-header,
   .cancel-modal-body {
     padding: 20px;
@@ -877,5 +878,383 @@
 
   .cancel-modal-header h2 {
     font-size: 20px;
+  }
+}
+
+
+
+/* =========================================
+   ORDERS PAGE - LAYOUT & TRACKING FIX
+   Append at the end of orders.scss
+========================================= */
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.orders-page,
+.orders-page *,
+.cancel-modal-overlay,
+.cancel-modal-overlay * {
+  box-sizing: border-box;
+}
+
+.orders-page {
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+.orders-list {
+  width: 100%;
+  min-width: 0;
+}
+
+.order-card {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.order-card-header,
+.order-card-footer {
+  flex-wrap: wrap;
+}
+
+.order-card-header>div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.order-id,
+.order-date {
+  overflow-wrap: anywhere;
+}
+
+/* Product layout */
+
+.order-product {
+  width: 100%;
+  min-width: 0;
+}
+
+.product-info {
+  overflow-wrap: anywhere;
+}
+
+/* Tracking section */
+
+.tracking-section {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tracking-heading {
+  width: 100%;
+  min-width: 0;
+}
+
+.tracking-heading>div:last-of-type {
+  min-width: 0;
+  flex: 1;
+}
+
+.tracking-heading h3,
+.tracking-heading p {
+  overflow-wrap: anywhere;
+}
+
+.shipment-status {
+  flex-shrink: 0;
+}
+
+.tracking-number-row {
+  width: 100%;
+  min-width: 0;
+}
+
+.tracking-number-row>div {
+  min-width: 0;
+}
+
+.tracking-number-row strong {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.shipment-details {
+  width: 100%;
+}
+
+.shipment-detail {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.shipment-detail strong {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Track Shipment Button */
+
+.track-btn {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  padding: 12px 16px;
+  margin-top: 16px;
+
+  background: #164e49;
+  color: #ffffff;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+
+  border: none;
+  border-radius: 8px;
+
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.track-btn i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.track-btn:hover {
+  background: #103d39;
+}
+
+.track-btn:active {
+  transform: scale(0.99);
+}
+
+/* Expected Delivery */
+
+.expected-delivery {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  width: auto;
+  min-width: 0;
+
+  margin: 0 22px 18px;
+  padding: 14px 16px;
+
+  background: #f0f7f1;
+  border: 1px solid #d8e9da;
+  border-radius: 9px;
+
+  color: #42664d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.expected-delivery i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+  font-size: 19px;
+  color: #286b59;
+}
+
+.expected-delivery span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.expected-delivery strong {
+  color: #164e49;
+  font-weight: 700;
+}
+
+/* Delivery Address */
+
+.order-address {
+  width: 100%;
+  min-width: 0;
+  background: #ffffff;
+}
+
+.order-address h4 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  color: #164e49;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.order-address h4 i {
+  font-size: 16px;
+  color: #286b59;
+}
+
+.order-address p {
+  margin: 5px 0;
+  color: #6d7b72;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.order-address p strong {
+  color: #263b35;
+  font-weight: 650;
+}
+
+/* Footer */
+
+.order-card-footer {
+  width: 100%;
+  min-width: 0;
+}
+
+.order-actions {
+  width: 100%;
+  min-width: 0;
+}
+
+.return-request-status,
+.cancellation-status-box,
+.refund-status-box {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.return-request-status a {
+  display: inline-block;
+  margin-top: 10px;
+  color: #164e49;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Mobile Responsive */
+
+@media (max-width: 600px) {
+  .orders-page {
+    padding: 16px 10px 35px;
+  }
+
+  .order-card-header {
+    gap: 10px;
+    padding: 15px 12px;
+  }
+
+  .tracking-section {
+    margin: 10px 10px 15px;
+    padding: 12px;
+    border-radius: 9px;
+  }
+
+  .tracking-heading {
+    gap: 9px;
+  }
+
+  .tracking-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .shipment-status {
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+
+  .shipment-details {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .shipment-detail {
+    padding: 11px;
+  }
+
+  .track-btn {
+    min-height: 44px;
+    font-size: 13px;
+    padding: 12px;
+  }
+
+  .expected-delivery {
+    margin: 0 10px 15px;
+    padding: 12px;
+    gap: 9px;
+    font-size: 12px;
+  }
+
+  .order-address {
+    padding: 14px 12px;
+  }
+
+  .order-card-footer {
+    padding: 14px 12px;
+  }
+
+  .order-actions {
+    gap: 10px;
+  }
+
+  .return-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .return-actions button {
+    width: 100%;
+  }
+}
+
+/* Very Small Devices */
+
+@media (max-width: 360px) {
+  .orders-page {
+    padding-inline: 7px;
+  }
+
+  .tracking-section {
+    margin-inline: 7px;
+    padding: 10px;
+  }
+
+  .expected-delivery {
+    margin-inline: 7px;
+    padding: 10px;
+  }
+
+  .order-product img {
+    width: 52px;
+    height: 52px;
+  }
+
+  .product-price {
+    font-size: 11px;
   }
 }

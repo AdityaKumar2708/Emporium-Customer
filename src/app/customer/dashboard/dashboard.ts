@@ -3,11 +3,15 @@ import {
   OnDestroy,
   OnInit,
   NgZone,
-  ChangeDetectorRef
+  ChangeDetectorRef,
+  ElementRef,
+  HostListener,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { User, onAuthStateChanged, signOut } from 'firebase/auth';
 
@@ -24,14 +28,17 @@ import {
 } from 'firebase/firestore';
 
 import { auth, db } from '../../core/services/firebase';
-
-import { DEMO_PRODUCTS } from './demo-products';
+import { CatalogService, StoreCategory } from '../../core/services/catalog.service';
+import { CustomerCommunicationService } from '../../core/services/customer-communication.service';
+import { RKIND_LABS_SUPPORT } from '../../core/config/rkind-support';
 
 export interface StoreProduct {
   id: string;
   name: string;
   brand: string;
   category: string;
+  categoryId?: string;
+  status?: string;
   price: number | null;
   customerPrice: number | null;
   images: { url: string }[];
@@ -47,12 +54,9 @@ export interface StoreProduct {
 
 interface SocialLink {
   platform: string;
+  label: string;
   url: string;
-}
-
-interface DashboardCategory {
-  name: string;
-  slug: string;
+  sortOrder: number;
 }
 
 @Component({
@@ -81,27 +85,19 @@ mobileBannerUrl = '';
 
 isHomepageBannerLoading = true;
 
-  dashboardCategories: DashboardCategory[] = [];
+  categories: StoreCategory[] = [];
+  isLoadingCategories = true;
 
-private unsubscribeCategories?: () => void;
-  
-
-  collections = [
-  { name: 'Pipe Cleaner', slug: 'pipe-cleaner', keyword: 'pipe' },
-  { name: 'Ribbon', slug: 'ribbon', keyword: 'ribbon' },
-  { name: 'Wrapping Sheets', slug: 'wrapping-sheets', keyword: 'wrapping' },
-  { name: 'Flower Card', slug: 'flower-card', keyword: 'card' },
-  { name: 'Flower Bags', slug: 'flower-bags', keyword: 'bag' },
-  { name: 'Packaging Material', slug: 'packaging-material', keyword: 'packaging' },
-  { name: 'DIY Kit', slug: 'diy-kit', keyword: 'diy' },
-  { name: 'Bouquet and Hampers', slug: 'bouquet-and-hampers', keyword: 'bouquet' },
-  { name: 'Home Decor', slug: 'home-decor', keyword: 'home decor' },
-  { name: 'Decorative Accessories', slug: 'decorative-accessories', keyword: 'accessor' },
-  { name: 'Crochet Material', slug: 'crochet-material', keyword: 'crochet' },
-  { name: 'Other', slug: 'other', keyword: 'other' }
-];
+private unsubscribeCategories?: Subscription;
 
   socialLinks: SocialLink[] = [];
+  isLoadingSocialLinks = true;
+  socialLinksUnavailable = false;
+  readonly supportContact = RKIND_LABS_SUPPORT;
+  isContactModalOpen = false;
+  @ViewChild('contactModalClose') private contactModalClose?: ElementRef<HTMLButtonElement>;
+  private previouslyFocusedElement: HTMLElement | null = null;
+  private socialLinksSubscription?: Subscription;
   isLoggedIn = false;
   isAccountMenuOpen = false;
   isLoadingUser = true;
@@ -136,11 +132,26 @@ featuredTab: 'new' | 'best' = 'new';
   constructor(
   private router: Router,
   private zone: NgZone,
-  private cdr: ChangeDetectorRef
+  private cdr: ChangeDetectorRef,
+  readonly catalog: CatalogService,
+  private communicationSettings: CustomerCommunicationService
 ) {}
 
   ngOnInit(): void {
-  this.loadDashboardCategories();
+  this.unsubscribeCategories = this.catalog.activeCategories$.subscribe({
+    next: categories => {
+      this.zone.run(() => {
+        this.categories = categories;
+        this.isLoadingCategories = false;
+        this.cdr.detectChanges();
+      });
+    },
+    error: error => {
+      console.error('Dashboard category loading error:', error);
+      this.categories = [];
+      this.isLoadingCategories = false;
+    },
+  });
   this.loadHomepageBanner();
   this.loadAnnouncement();
 
@@ -163,27 +174,62 @@ featuredTab: 'new' | 'best' = 'new';
   });
 }
 
-// TEMPORARY DEMO METHOD - DELETE AFTER CLIENT DEMO
-private loadProducts(): void {
+private async loadProducts(): Promise<void> {
   this.isLoadingProducts = true;
   this.productLoadError = '';
+  try {
+    const snapshot = await getDocs(query(
+      collection(db, 'products'),
+      where('status', '==', 'active'),
+    ));
+    this.products = snapshot.docs
+      .map(item => {
+        const data = item.data();
+        const images = Array.isArray(data['images'])
+          ? data['images'].map((image: any) => {
+              const url = typeof image === 'string' ? image : image?.url;
+              return typeof url === 'string' && url.trim() ? { url: url.trim() } : null;
+            }).filter((image: { url: string } | null): image is { url: string } => image !== null)
+          : [];
+        const variants = Array.isArray(data['variants'])
+          ? data['variants'].map((variant: any) => ({
+              price: Number(variant?.price ?? 0),
+              customerPrice: variant?.customerPrice == null ? null : Number(variant.customerPrice),
+            }))
+          : [];
 
-  this.products = DEMO_PRODUCTS;
-
-  this.bestsellers = DEMO_PRODUCTS.filter(
-    product => product.isBestseller
-  );
-
-  this.newArrivals = DEMO_PRODUCTS.filter(
-    product => product.isNewArrival
-  );
-
-  this.trendingProducts = DEMO_PRODUCTS.filter(
-    product => product.isTrending
-  );
-
-  this.isLoadingProducts = false;
-  this.cdr.detectChanges();
+        return {
+          id: item.id,
+          name: String(data['name'] || 'Unnamed Product'),
+          brand: String(data['brand'] || ''),
+          category: String(data['category'] || ''),
+          categoryId: typeof data['categoryId'] === 'string' ? data['categoryId'] : undefined,
+          status: String(data['status'] || 'active'),
+          price: data['price'] == null ? null : Number(data['price']),
+          customerPrice: data['customerPrice'] == null ? null : Number(data['customerPrice']),
+          images,
+          isBestseller: data['isBestseller'] === true,
+          isNewArrival: data['isNewArrival'] === true,
+          isTrending: data['isTrending'] === true,
+          hasVariants: data['hasVariants'] === true,
+          variants,
+        } satisfies StoreProduct;
+      })
+      .filter(product => product.name && product.status !== 'inactive');
+    this.bestsellers = this.products.filter(product => product.isBestseller);
+    this.newArrivals = this.products.filter(product => product.isNewArrival);
+    this.trendingProducts = this.products.filter(product => product.isTrending);
+  } catch (error) {
+    console.error('Customer product loading error:', error);
+    this.products = [];
+    this.bestsellers = [];
+    this.newArrivals = [];
+    this.trendingProducts = [];
+    this.productLoadError = 'Products are temporarily unavailable. Please try again later.';
+  } finally {
+    this.isLoadingProducts = false;
+    this.cdr.detectChanges();
+  }
 }
 
 // ANNOUNCEMENT BAR FROM FIRESTORE
@@ -477,79 +523,94 @@ private loadHomepageBanner(): void {
 // }
 // }
 
-private loadDashboardCategories(): void {
-
-  this.unsubscribeCategories = onSnapshot(
-    collection(db, 'categories'),
-
-    (snapshot) => {
-
-      const fixedSlugs = [
-        'flower-bags-boxes',
-        'ribbons',
-        'bouquet-wrapping-sheets',
-        'decorative-accessories'
-      ];
-
-      this.dashboardCategories = snapshot.docs
-        .map(item => {
-          const data = item.data();
-
-          return {
-            name: String(data['name'] || ''),
-            slug: String(data['slug'] || '')
-          };
+private loadSocialLinks(): void {
+  this.socialLinksSubscription = this.communicationSettings.storeSettings$.subscribe({
+    next: settings => {
+      const storedLinks = settings.socialLinks;
+      this.socialLinks = storedLinks
+        .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+        .filter(item => item['enabled'] === true && typeof item['url'] === 'string')
+        .map((item, index) => {
+          const platform = typeof item['platform'] === 'string'
+            ? item['platform'].trim().toLowerCase()
+            : 'other';
+          const customLabel = typeof item['label'] === 'string' ? item['label'].trim() : '';
+          const url = this.normalizeSocialUrl(String(item['url']));
+          return url ? {
+            platform,
+            label: customLabel || this.getSocialPlatformLabel(platform),
+            url,
+            sortOrder: Number.isFinite(Number(item['sortOrder'])) ? Number(item['sortOrder']) : index + 1,
+          } : null;
         })
-        .filter(category =>
-          fixedSlugs.includes(category.slug)
-        );
-
+        .filter((link): link is SocialLink => link !== null)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+      this.isLoadingSocialLinks = false;
+      this.socialLinksUnavailable = false;
       this.cdr.detectChanges();
     },
-
-    error => {
-      console.error('Dashboard category loading error:', error);
-    }
-  );
-}
-
-getDashboardCategoryName(slug: string): string {
-
-  const category = this.dashboardCategories.find(
-    item => item.slug === slug
-  );
-
-  return category?.name || '';
-}
-
-private async loadSocialLinks(): Promise<void> {
-  try {
-    const socialRef = doc(db, 'appSettings', 'store');
-    const snapshot = await getDoc(socialRef);
-
-    console.log('SOCIAL SETTINGS EXISTS:', snapshot.exists());
-
-    if (!snapshot.exists()) {
+    error: error => {
+      console.error('Social media settings listener failed:', error);
       this.socialLinks = [];
-      return;
-    }
+      this.isLoadingSocialLinks = false;
+      this.socialLinksUnavailable = true;
+      this.cdr.detectChanges();
+    },
+  });
+}
 
-    const data = snapshot.data();
-
-    console.log('SOCIAL LINKS DATA:', data['socialLinks']);
-
-    this.socialLinks = Array.isArray(data['socialLinks'])
-      ? data['socialLinks'].filter(
-          (item: any) => item?.platform && item?.url
-        )
-      : [];
-
-  } catch (error) {
-    
-    console.error('SOCIAL LINKS ERROR:', error);
-    this.socialLinks = [];
-    this.trendingProducts = [];
+private normalizeSocialUrl(value: string): string | null {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' && url.hostname.includes('.') ? url.toString() : null;
+  } catch {
+    return null;
   }
+}
+
+private getSocialPlatformLabel(platform: string): string {
+  const labels: Record<string, string> = {
+    instagram: 'Instagram',
+    facebook: 'Facebook',
+    whatsapp: 'WhatsApp',
+    youtube: 'YouTube',
+    pinterest: 'Pinterest',
+    x: 'X',
+    linkedin: 'LinkedIn',
+  };
+  return labels[platform] || platform || 'Social profile';
+}
+
+openContactModal(event?: Event): void {
+  event?.preventDefault();
+  this.previouslyFocusedElement = document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
+  this.isContactModalOpen = true;
+  this.cdr.detectChanges();
+  setTimeout(() => this.contactModalClose?.nativeElement.focus());
+}
+
+closeContactModal(): void {
+  if (!this.isContactModalOpen) return;
+  this.isContactModalOpen = false;
+  this.cdr.detectChanges();
+  this.previouslyFocusedElement?.focus();
+  this.previouslyFocusedElement = null;
+}
+
+onContactModalBackdropClick(event: MouseEvent): void {
+  if (event.target === event.currentTarget) this.closeContactModal();
+}
+
+@HostListener('document:keydown.escape')
+onContactModalEscape(): void {
+  this.closeContactModal();
+}
+
+get supportWhatsAppUrl(): string {
+  const number = this.supportContact.whatsapp.replace(/\D/g, '');
+  return number.length >= 8 && number.length <= 15 ? `https://wa.me/${number}` : '';
 }
 
  
@@ -561,6 +622,11 @@ private calculateCustomerPrice(price: number): number {
   return Math.round(
     (price * 1.03 + Number.EPSILON) * 100
   ) / 100;
+}
+
+onCategoryImageError(category: StoreCategory): void {
+  category.imageUrl = '';
+  this.cdr.detectChanges();
 }
 
 getProductPrice(product: StoreProduct): string {
@@ -621,13 +687,6 @@ getProductPrice(product: StoreProduct): string {
     : `${formatPrice(min)} – ${formatPrice(max)}`;
 }
 
-
-  getCategoryProducts(keyword: string): StoreProduct[] {
-    const term = keyword.toLowerCase();
-    return this.products.filter(product =>
-      `${product.category} ${product.name} ${product.brand}`.toLowerCase().includes(term)
-    ).slice(0, 8);
-  }
 
   getBrandProducts(keyword: string): StoreProduct[] {
     const term = keyword.toLowerCase();
@@ -723,9 +782,10 @@ getProductPrice(product: StoreProduct): string {
 
   ngOnDestroy(): void {
   this.unsubscribeAuth?.();
-  this.unsubscribeCategories?.();
+  this.unsubscribeCategories?.unsubscribe();
   this.unsubscribeHomepageBanner?.();
   this.unsubscribeAnnouncement?.();
+  this.socialLinksSubscription?.unsubscribe();
   this.clearAnnouncementTimer();
 }
 }

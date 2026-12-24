@@ -1,0 +1,227 @@
+:host {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 760;
+  display: block;
+  pointer-events: none;
+}
+
+.communication-widget {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.communication-toggle,
+.communication-option {
+  pointer-events: auto;
+  font: inherit;
+}
+
+.communication-toggle {
+  position: relative;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 50%;
+  background: #6d1028;
+  color: #fffaf3;
+  box-shadow: 0 9px 24px rgba(70, 20, 32, .24);
+  cursor: pointer;
+  animation: communication-entrance .48s cubic-bezier(.2, .8, .25, 1) both;
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+.communication-toggle:hover {
+  transform: translateY(-2px) scale(1.04);
+  background: #7b1932;
+  box-shadow: 0 12px 28px rgba(70, 20, 32, .3);
+}
+
+.communication-toggle:active {
+  transform: scale(.96);
+}
+
+.communication-toggle:focus-visible,
+.communication-option:focus-visible {
+  outline: 3px solid #d7b778;
+  outline-offset: 3px;
+}
+
+.toggle-icon {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.chat-icon path:first-child,
+.communication-option-icon path:first-child {
+  fill: rgba(255, 250, 243, .08);
+}
+
+.close-icon {
+  animation: close-icon-in .18s ease both;
+}
+
+.communication-options {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(12px) scale(.97);
+  transform-origin: bottom right;
+  transition: opacity .2s ease, transform .24s cubic-bezier(.2, .8, .25, 1), visibility .24s;
+}
+
+.communication-options-open {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.communication-option {
+  display: flex;
+  min-width: 218px;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid #e8ded2;
+  border-radius: 15px;
+  background: #f7f4ec;
+  color: #35272a;
+  box-shadow: 0 8px 22px rgba(42, 24, 28, .16);
+  text-align: left;
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.communication-options-open .communication-option:nth-child(1) {
+  transition-delay: 35ms;
+}
+
+.communication-options-open .communication-option:nth-child(2) {
+  transition-delay: 75ms;
+}
+
+.communication-option:hover:not(:disabled) {
+  transform: translateX(-3px);
+  border-color: #c99e9c;
+  box-shadow: 0 10px 24px rgba(42, 24, 28, .2);
+}
+
+.communication-option:disabled {
+  cursor: not-allowed;
+  opacity: .78;
+}
+
+.communication-option-icon {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  background: #eee6dc;
+  color: #71142c;
+}
+
+.communication-option-icon svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.55;
+}
+
+.whatsapp-option-icon {
+  background: #e9efe5;
+  color: #3f6b4e;
+}
+
+.communication-option-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.communication-option-copy strong {
+  color: #5b001d;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.communication-option-copy small {
+  overflow: hidden;
+  color: #786e69;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.communication-status {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 210px);
+  width: min(238px, calc(100vw - 32px));
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e8ded2;
+  border-radius: 12px;
+  background: #fffdf8;
+  color: #5b001d;
+  box-shadow: 0 8px 22px rgba(42, 24, 28, .14);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@keyframes communication-entrance {
+  from { opacity: 0; transform: translateY(8px) scale(.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes close-icon-in {
+  from { opacity: 0; transform: rotate(-45deg) scale(.75); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+
+@media (max-width: 600px) {
+  :host {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .communication-toggle {
+    width: 52px;
+    height: 52px;
+  }
+
+  .communication-option {
+    min-width: 205px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .communication-toggle,
+  .communication-options,
+  .communication-option,
+  .toggle-icon {
+    animation: none !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0ms !important;
+  }
+}

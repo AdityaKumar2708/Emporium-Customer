@@ -1,0 +1,57 @@
+<section class="communication-widget" aria-label="Customer support options">
+  <div class="communication-options" [class.communication-options-open]="isOpen"
+    [attr.aria-hidden]="!isOpen" [attr.inert]="isOpen ? null : ''" id="customer-communication-options">
+    <button class="communication-option" type="button" [disabled]="whatsappSupport.status !== 'ready'"
+      (click)="openWhatsApp()" [attr.aria-label]="whatsappSupport.status === 'ready'
+        ? 'Open WhatsApp support in a new tab' : 'WhatsApp support contact is not configured'">
+      <span class="communication-option-icon whatsapp-option-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.1L4 20l1.1-4A8.2 8.2 0 1 1 20.2 11.8Z"></path>
+          <path d="M9 8.2c.3-.5.6-.5.9-.5h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4 0 .6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.7-.6c.2-.2.4-.2.6-.1l1.7.8c.3.1.4.3.4.5 0 .4-.2 1.1-.6 1.4-.4.4-1 .6-1.7.5-1-.1-2.2-.6-3.5-1.7-1.2-1-2-2.1-2.4-3.3-.4-1.1-.1-1.8.1-2.2Z"></path>
+        </svg>
+      </span>
+      <span class="communication-option-copy">
+        <strong>WhatsApp</strong>
+        <small>
+          @if (whatsappSupport.status === 'ready') { {{ whatsappSupport.displayNumber }} }
+          @else if (whatsappSupport.status === 'loading') { Checking support contact… }
+          @else if (whatsappSupport.status === 'unavailable') { Contact temporarily unavailable }
+          @else { Contact not configured }
+        </small>
+      </span>
+    </button>
+
+    <button class="communication-option" type="button" (click)="openLiveChat()"
+      aria-label="Open Twilio Live Chat status">
+      <span class="communication-option-icon twilio-option-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 5.5h16v11H11l-5 3v-3H4z"></path>
+          <path d="M8 10h.01M12 10h.01M16 10h.01"></path>
+        </svg>
+      </span>
+      <span class="communication-option-copy">
+        <strong>Twilio Live Chat</strong>
+        <small>Chat integration</small>
+      </span>
+    </button>
+  </div>
+
+  @if (liveChatMessage && isOpen) {
+  <p class="communication-status" role="status" aria-live="polite">{{ liveChatMessage }}</p>
+  }
+
+  <button #communicationToggle class="communication-toggle" type="button" (click)="toggleOptions()"
+    [attr.aria-expanded]="isOpen" aria-controls="customer-communication-options"
+    [attr.aria-label]="isOpen ? 'Close customer support options' : 'Open customer support options'">
+    @if (isOpen) {
+    <svg class="toggle-icon close-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m6 6 12 12M18 6 6 18"></path>
+    </svg>
+    } @else {
+    <svg class="toggle-icon chat-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 5.5h16v11H11l-5 3v-3H4z"></path>
+      <path d="M8 10h.01M12 10h.01M16 10h.01"></path>
+    </svg>
+    }
+  </button>
+</section>

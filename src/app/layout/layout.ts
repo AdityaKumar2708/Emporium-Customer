@@ -12,21 +12,14 @@ import {
 
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth, db } from '../core/services/firebase';
+import { Subscription } from 'rxjs';
+import { CatalogService, StoreCategory } from '../core/services/catalog.service';
 import {
   collection,
-  onSnapshot,
   getDocs,
   query,
   where
 } from 'firebase/firestore';
-
-interface StoreCategory {
-  id: string;
-  name: string;
-  slug: string;
-  sortOrder: number;
-  isActive: boolean;
-}
 
 interface SearchProduct {
   id: string;
@@ -59,7 +52,7 @@ export class Layout implements OnDestroy {
   isAccountMenuOpen = false;
 
   private unsubscribeAuth: (() => void) | null = null;
-  private unsubscribeCategories: (() => void) | null = null;
+  private categoriesSubscription?: Subscription;
 
   isSidebarCollapsed = false;
   isSidebarOpen = false;
@@ -75,7 +68,7 @@ filteredSearchProducts: SearchProduct[] = [];
 isSearchLoading = false;
 private hasLoadedSearchProducts = false;
 
-  constructor(private router: Router) {
+  constructor(private router: Router, readonly catalog: CatalogService) {
 
     this.unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       this.isLoggedIn = !!user;
@@ -85,7 +78,13 @@ private hasLoadedSearchProducts = false;
       }
     });
 
-    this.loadCollections();
+    this.categoriesSubscription = this.catalog.activeCategories$.subscribe({
+      next: (categories) => this.collections = categories,
+      error: (error) => {
+        console.error('Category loading error:', error);
+        this.collections = [];
+      },
+    });
 
     this.refreshCartCount();
 
@@ -93,69 +92,6 @@ private hasLoadedSearchProducts = false;
       'emporium-cart-updated',
       this.cartUpdatedHandler
     );
-  }
-
-  // Load categories directly from Firestore.
-  // Automatically updates when Admin adds, edits or deactivates a category.
-  private loadCollections(): void {
-
-    this.unsubscribeCategories = onSnapshot(
-      collection(db, 'categories'),
-
-      (snapshot) => {
-
-        const loadedCategories: StoreCategory[] = snapshot.docs
-          .map((categoryDoc) => {
-
-            const data = categoryDoc.data();
-
-            const name = String(data['name'] || '').trim();
-
-            const slug = String(
-              data['slug'] || this.createSlug(name)
-            ).trim();
-
-            const isActive =
-              data['status'] !== undefined
-                ? data['status'] === 'active'
-                : data['isActive'] !== false;
-
-            return {
-              id: categoryDoc.id,
-              name,
-              slug,
-              sortOrder: Number(data['sortOrder'] ?? 9999),
-              isActive
-            };
-
-          })
-          .filter((category: any) =>
-            category.name &&
-            category.slug &&
-            category.isActive
-          )
-          .sort((a, b) =>
-            a.sortOrder - b.sortOrder ||
-            a.name.localeCompare(b.name)
-          );
-
-        this.collections = loadedCategories;
-
-      },
-
-      (error) => {
-        console.error('Category loading error:', error);
-      }
-    );
-  }
-
-  private createSlug(name: string): string {
-    return name
-      .toLowerCase()
-      .trim()
-      .replace(/&/g, 'and')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
   }
 
   // Sidebar collapse / expand
@@ -371,7 +307,7 @@ closeSearch(): void {
 
   ngOnDestroy(): void {
     this.unsubscribeAuth?.();
-    this.unsubscribeCategories?.();
+    this.categoriesSubscription?.unsubscribe();
 
     window.removeEventListener(
       'emporium-cart-updated',

@@ -69,20 +69,27 @@
 
       <div class="shop-collections-grid">
 
-        @for (category of collections; track category.slug) {
-        <a class="shop-collection-card" [routerLink]="['/collections']" [queryParams]="{ category: category.slug }">
+        @if (isLoadingCategories) {
+        <p class="catalogue-message">Loading collections...</p>
+        } @else {
+        @for (category of categories; track catalog.categoryKey(category)) {
+        <a class="shop-collection-card" [routerLink]="['/collections']"
+          [queryParams]="{ category: catalog.categoryKey(category) }">
 
           <span class="shop-collection-image">
-            @if (getCategoryProducts(category.keyword).length > 0 &&
-            getCategoryProducts(category.keyword)[0].images.length > 0) {
-            <img [src]="getCategoryProducts(category.keyword)[0].images[0].url" [alt]="category.name" loading="lazy" />
+            @if (category.imageUrl) {
+            <img [src]="category.imageUrl" [alt]="category.name" loading="lazy"
+              (error)="onCategoryImageError(category)" />
             } @else {
-            <span class="collection-placeholder">✿</span>
+            <span class="category-image-fallback" aria-hidden="true"></span>
             }
           </span>
 
           <span>{{ category.name }}</span>
         </a>
+        } @empty {
+        <p class="catalogue-message">No active collections are available right now.</p>
+        }
         }
 
       </div>
@@ -134,96 +141,6 @@
       </div>
       }
       <a class="text-link" routerLink="/products">Shop all products →</a>
-    </section>
-
-    <!-- Flower Bags & Boxes -->
-    <section class="catalogue-category" id="flower-bags-boxes">
-      <div class="section-heading"><span>THOUGHTFUL PRESENTATION</span>
-        <h2>{{ getDashboardCategoryName('flower-bags-boxes') }}</h2>
-      </div>
-      <div class="emporium-product-grid">
-        @for (product of getCategoryProducts('bag'); track product.id) {
-        <article class="emporium-product-card" (click)="openProductListing()">
-          <div class="emporium-product-image">@if (product.images.length) {<img [src]="product.images[0].url"
-              [alt]="product.name" loading="lazy" />}</div>
-          <div class="emporium-product-info">
-            <h3>{{ product.name }}</h3>
-            <p>{{ getProductPrice(product) }}</p>
-          </div>
-        </article>
-        } @empty { <p class="category-empty">Explore our complete bag and box collection in the catalogue.</p> }
-      </div>
-      <a class="text-link" routerLink="/products">View collection →</a>
-    </section>
-
-    <!-- Ribbon category -->
-    <section class="catalogue-category soft-section" id="ribbons">
-      <div class="section-heading"><span>THE PERFECT FINISH</span>
-        <h2>{{ getDashboardCategoryName('ribbons') }}</h2>
-      </div>
-      <div class="emporium-product-grid">
-        @for (product of getCategoryProducts('ribbon'); track product.id) {
-        <article class="emporium-product-card" (click)="openProductListing()">
-          <div class="emporium-product-image">@if (product.images.length) {<img [src]="product.images[0].url"
-              [alt]="product.name" loading="lazy" />}</div>
-          <div class="emporium-product-info">
-            <h3>{{ product.name }}</h3>
-            <p>{{ getProductPrice(product) }}</p>
-          </div>
-        </article>
-        } @empty { <p class="category-empty">Discover ribbons in our complete product catalogue.</p> }
-      </div>
-      <a class="text-link" routerLink="/products">View all ribbons →</a>
-    </section>
-
-    <!-- Bouquet wrapping sheets -->
-    <section class="catalogue-category" id="flower-cards-sleeves">
-      <div class="section-heading"><span>WRAP WITH LOVE</span>
-        <h2>{{ getDashboardCategoryName('bouquet-wrapping-sheets') }}</h2>
-      </div>
-      <div class="emporium-product-grid">
-        @for (product of getCategoryProducts('wrapping'); track product.id) {
-        <article class="emporium-product-card" (click)="openProductListing()">
-          <div class="emporium-product-image">@if (product.images.length) {<img [src]="product.images[0].url"
-              [alt]="product.name" loading="lazy" />}</div>
-          <div class="emporium-product-info">
-            <h3>{{ product.name }}</h3>
-            <p>{{ getProductPrice(product) }}</p>
-          </div>
-        </article>
-        } @empty { <p class="category-empty">Find wrapping sheets for every special creation in our catalogue.</p> }
-      </div>
-      <a class="text-link" routerLink="/products">View collection →</a>
-    </section>
-
-    <!-- Ribbon categories -->
-    <section class="emporium-category-section ribbon-category-section" id="ribbon-categories">
-      <div class="section-heading"><span>COLOURS, TEXTURES &amp; DETAILS</span>
-        <h2>Find Your Perfect Ribbon</h2>
-        <p>Explore finishing touches for every kind of creation.</p>
-      </div>
-      <div class="category-chip-list"><a href="#ribbons">Satin &amp; Fabric Ribbons</a><a href="#ribbons">Decorative
-          Ribbons</a><a href="#ribbons">Organza &amp; Sheer Ribbons</a><a href="#ribbons">Printed Ribbons</a></div>
-    </section>
-
-    <!-- Decorative accessories -->
-    <section class="catalogue-category soft-section" id="decorative-accessories">
-      <div class="section-heading"><span>THE LITTLE DETAILS</span>
-        <h2>{{ getDashboardCategoryName('decorative-accessories') }}</h2>
-      </div>
-      <div class="emporium-product-grid">
-        @for (product of getCategoryProducts('accessor'); track product.id) {
-        <article class="emporium-product-card" (click)="openProductListing()">
-          <div class="emporium-product-image">@if (product.images.length) {<img [src]="product.images[0].url"
-              [alt]="product.name" loading="lazy" />}</div>
-          <div class="emporium-product-info">
-            <h3>{{ product.name }}</h3>
-            <p>{{ getProductPrice(product) }}</p>
-          </div>
-        </article>
-        } @empty { <p class="category-empty">Explore decorative finishing touches in our catalogue.</p> }
-      </div>
-      <a class="text-link" routerLink="/products">Explore accessories →</a>
     </section>
 
     <section class="emporium-effect-section" id="about">
@@ -295,21 +212,84 @@
     <!-- Prism-inspired footer -->
     <footer class="main-footer emporium-footer">
       <div class="footer-column">
-        <h3>INFORMATION</h3><a href="#about">About Us</a><a href="#contact">Contact Us</a><a
-          routerLink="/products">Shop</a>
+        <h3>INFORMATION</h3><a href="#about">About Us</a>
+        <button type="button" class="footer-text-button" (click)="openContactModal()">Contact Us</button>
+        <a routerLink="/products">Shop</a>
       </div>
       <div class="footer-column">
-        <h3>CUSTOMER SERVICE</h3><a href="#contact">Contact Support</a><a routerLink="/orders">Track Order</a><a
+        <h3>CUSTOMER SERVICE</h3>
+        <button type="button" class="footer-text-button" (click)="openContactModal()">Contact Support</button>
+        <a routerLink="/orders">Track Order</a><a
           href="#contact">Shipping Information</a><a href="#contact">Returns &amp; Refunds</a>
       </div>
       <div class="footer-newsletter">
         <h3>STAY INSPIRED</h3>
-        <p>Discover new arrivals, creative ideas and updates from THE EMPORIUM.</p><a routerLink="/register">Create an
-          account to stay connected →</a>
+        <p>Discover new arrivals, creative ideas and updates from THE EMPORIUM.</p>
+        @if (socialLinks.length) {
+        <nav class="footer-social" aria-label="THE EMPORIUM social media">
+          @for (link of socialLinks; track link.platform + link.url) {
+          <a class="social-link" [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+          }
+        </nav>
+        } @else if (isLoadingSocialLinks) {
+        <small class="social-status" role="status">Loading social profiles…</small>
+        } @else if (socialLinksUnavailable) {
+        <small class="social-status" role="status">Social profiles are temporarily unavailable.</small>
+        }
       </div>
 
-      <div class="footer-bottom"><span>© 2026 THE EMPORIUM. All Rights Reserved.</span><a href="#home">Back to top ↑</a>
+      <div class="footer-bottom">
+        <span>© 2026 THE EMPORIUM. All Rights Reserved.
+          <a class="footer-credit" [href]="supportContact.website" target="_blank" rel="noopener noreferrer">Crafted by rKind Labs</a>
+        </span>
+        <a href="#home">Back to top ↑</a>
       </div>
     </footer>
+
+    @if (isContactModalOpen) {
+    <div class="contact-modal-backdrop" (click)="onContactModalBackdropClick($event)">
+      <section class="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title"
+        aria-describedby="contact-modal-subtitle" (click)="$event.stopPropagation()">
+        <header class="contact-modal-header">
+          <div>
+            <span class="contact-modal-eyebrow">{{ supportContact.tagline }}</span>
+            <h2 id="contact-modal-title">Contact {{ supportContact.name }}</h2>
+            <p id="contact-modal-subtitle">Need assistance with your store?</p>
+          </div>
+          <button #contactModalClose type="button" class="contact-modal-close" (click)="closeContactModal()"
+            aria-label="Close contact dialog">×</button>
+        </header>
+        <div class="contact-modal-options">
+          @if (supportContact.email) {
+          <a class="contact-modal-option" [href]="'mailto:' + supportContact.email">
+            <span aria-hidden="true">✉</span><span><small>Email</small><strong>{{ supportContact.email }}</strong></span>
+          </a>
+          } @else {
+          <div class="contact-modal-option contact-modal-option-muted"><span aria-hidden="true">✉</span><span><small>Email</small><strong>Details to be added</strong></span></div>
+          }
+
+          @if (supportContact.phone) {
+          <a class="contact-modal-option" [href]="'tel:' + supportContact.phone">
+            <span aria-hidden="true">☎</span><span><small>Phone</small><strong>{{ supportContact.phone }}</strong></span>
+          </a>
+          } @else {
+          <div class="contact-modal-option contact-modal-option-muted"><span aria-hidden="true">☎</span><span><small>Phone</small><strong>Details to be added</strong></span></div>
+          }
+
+          @if (supportWhatsAppUrl) {
+          <a class="contact-modal-option" [href]="supportWhatsAppUrl" target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>{{ supportContact.whatsapp }}</strong></span>
+          </a>
+          } @else {
+          <div class="contact-modal-option contact-modal-option-muted"><span aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>Details to be added</strong></span></div>
+          }
+
+          <a class="contact-modal-option" [href]="supportContact.website" target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">↗</span><span><small>Website</small><strong>{{ supportContact.website }}</strong></span>
+          </a>
+        </div>
+      </section>
+    </div>
+    }
   </main>
 </div>

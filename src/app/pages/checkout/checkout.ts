@@ -389,13 +389,20 @@ export class Checkout implements OnInit {
 
       razorpay.open();
     } catch (error: any) {
-      console.error('Checkout payment error:', error);
+  console.error('Checkout payment error:', error);
+  console.error('Firebase error code:', error?.code);
+  console.error('Firebase error message:', error?.message);
+  console.error('Firebase error details:', error?.details);
 
-      this.processingPayment = false;
-      this.cdr.detectChanges();
+  this.processingPayment = false;
+  this.cdr.detectChanges();
 
-      alert(error?.message || 'Unable to start payment. Please try again.');
-    }
+  alert(
+    `Code: ${error?.code || 'unknown'}\n` +
+    `Message: ${error?.message || 'No message'}\n` +
+    `Details: ${JSON.stringify(error?.details || {})}`
+  );
+}
   }
   private async loadRazorpayScript(): Promise<void> {
     if ((window as any).Razorpay) return;
@@ -441,16 +448,21 @@ export class Checkout implements OnInit {
 
       alert('Payment successful! Your order has been confirmed.');
 
+      // Replace checkout in history so Back from Orders lands on Dashboard,
+      // while keeping Orders as the next history entry for Forward navigation.
+      await this.router.navigate(['/dashboard'], { replaceUrl: true });
       await this.router.navigate(['/orders']);
-    } catch (error) {
-      console.error('Payment verification error:', error);
+    } catch (error: any) {
+  console.error('CHECKOUT ERROR:', error);
+  console.error('ERROR CODE:', error?.code);
+  console.error('ERROR MESSAGE:', error?.message);
+  console.error('ERROR DETAILS:', error?.details);
 
-      this.processingPayment = false;
-      this.cdr.detectChanges();
-
-      alert(
-        'Payment response received, but verification is pending. Do not pay again immediately. Please contact support or retry verification.',
-      );
-    }
+  alert(
+    error?.message ||
+    error?.details ||
+    'Payment checkout failed'
+  );
+}
   }
 }
