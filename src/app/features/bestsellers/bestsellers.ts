@@ -9,13 +9,17 @@ import {
   query,
   where
 } from 'firebase/firestore';
+import { formatCustomerPrice, getCustomerFacingPrice } from '../../core/utils/pricing';
 
 interface Product {
   id: string;
   name: string;
   brand?: string;
   price?: number;
-  images?: string[];
+  customerPrice?: number | string | null;
+  hasVariants?: boolean;
+  variants?: Array<{ price?: number | string | null; customerPrice?: number | string | null }>;
+  images?: Array<string | { url?: string; isPrimary?: boolean; primary?: boolean }>;
   isBestseller?: boolean;
   status?: string;
 }
@@ -69,16 +73,32 @@ export class Bestsellers implements OnInit {
   }
 
   getImage(product: Product): string {
-    return product.images?.[0] || 'assets/images/product-placeholder.png';
+    const images = (product.images || []).map(image => typeof image === 'string' ? image.trim() : image?.url?.trim() || '');
+    return images.find((url, index) => {
+      const image = product.images?.[index];
+      return !!url && typeof image !== 'string' && !!(image?.isPrimary || image?.primary);
+    }) || images.find(Boolean) || 'assets/images/product-placeholder.png';
   }
 
-  formatPrice(price?: number): string {
-    return price != null
-      ? new Intl.NumberFormat('en-IN', {
-          style: 'currency',
-          currency: 'INR',
-          maximumFractionDigits: 0,
-        }).format(price)
-      : '';
+  onImageError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    image.onerror = null;
+    image.src = 'assets/images/product-placeholder.png';
+  }
+
+  formatPrice(product: Product): string {
+    const prices = product.hasVariants && product.variants?.length
+      ? product.variants
+          .map(variant => getCustomerFacingPrice(variant.price, variant.customerPrice))
+          .filter(price => price > 0)
+      : [getCustomerFacingPrice(product.price, product.customerPrice)].filter(price => price > 0);
+
+    if (!prices.length) return '';
+
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    return min === max
+      ? formatCustomerPrice(min)
+      : `${formatCustomerPrice(min)} – ${formatCustomerPrice(max)}`;
   }
 }

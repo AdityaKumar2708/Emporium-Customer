@@ -31,6 +31,7 @@ import { auth, db } from '../../core/services/firebase';
 import { CatalogService, StoreCategory } from '../../core/services/catalog.service';
 import { CustomerCommunicationService } from '../../core/services/customer-communication.service';
 import { RKIND_LABS_SUPPORT } from '../../core/config/rkind-support';
+import { formatCustomerPrice, getCustomerFacingPrice } from '../../core/utils/pricing';
 
 export interface StoreProduct {
   id: string;
@@ -67,6 +68,12 @@ interface SocialLink {
   styleUrl: './dashboard.scss',
 })
 export class Dashboard implements OnInit, OnDestroy {
+  private readonly homepageCategoryOrder = [
+    'Flower Bags & Boxes',
+    'Ribbons',
+    'Bouquet Wrapping Sheets',
+    'Decorative Accessories',
+  ];
 
   private unsubscribeAnnouncement?: () => void;
 private announcementTimer?: ReturnType<typeof setTimeout>;
@@ -86,6 +93,7 @@ mobileBannerUrl = '';
 isHomepageBannerLoading = true;
 
   categories: StoreCategory[] = [];
+  fixedCategories: StoreCategory[] = [];
   isLoadingCategories = true;
 
 private unsubscribeCategories?: Subscription;
@@ -130,7 +138,7 @@ featuredTab: 'new' | 'best' = 'new';
   private unsubscribeAuth?: () => void;
 
   constructor(
-  private router: Router,
+  public router: Router,
   private zone: NgZone,
   private cdr: ChangeDetectorRef,
   readonly catalog: CatalogService,
@@ -142,6 +150,13 @@ featuredTab: 'new' | 'best' = 'new';
     next: categories => {
       this.zone.run(() => {
         this.categories = categories;
+        this.fixedCategories = this.homepageCategoryOrder
+          .map(name => categories.find(category =>
+            category.isFixed &&
+            category.isActive &&
+            this.normalizeCategoryName(category.name) === this.normalizeCategoryName(name)
+          ))
+          .filter((category): category is StoreCategory => !!category);
         this.isLoadingCategories = false;
         this.cdr.detectChanges();
       });
@@ -615,13 +630,7 @@ get supportWhatsAppUrl(): string {
 
  
 private calculateCustomerPrice(price: number): number {
-  if (!Number.isFinite(price) || price <= 0) {
-    return 0;
-  }
-
-  return Math.round(
-    (price * 1.03 + Number.EPSILON) * 100
-  ) / 100;
+  return getCustomerFacingPrice(price);
 }
 
 onCategoryImageError(category: StoreCategory): void {
@@ -634,22 +643,8 @@ getProductPrice(product: StoreProduct): string {
     price: number,
     customerPrice: number | null
   ): number => {
-    if (
-      customerPrice !== null &&
-      Number.isFinite(customerPrice) &&
-      customerPrice > 0
-    ) {
-      return customerPrice;
-    }
-
-    return this.calculateCustomerPrice(price);
+    return getCustomerFacingPrice(price, customerPrice);
   };
-
-  const formatPrice = (price: number): string =>
-    `₹${price.toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    })}`;
 
   if (!product.hasVariants) {
     if (product.price == null) {
@@ -662,7 +657,7 @@ getProductPrice(product: StoreProduct): string {
     );
 
     return displayPrice > 0
-      ? formatPrice(displayPrice)
+      ? formatCustomerPrice(displayPrice)
       : 'Price on request';
   }
 
@@ -683,8 +678,8 @@ getProductPrice(product: StoreProduct): string {
   const max = Math.max(...prices);
 
   return min === max
-    ? formatPrice(min)
-    : `${formatPrice(min)} – ${formatPrice(max)}`;
+    ? formatCustomerPrice(min)
+    : `${formatCustomerPrice(min)} – ${formatCustomerPrice(max)}`;
 }
 
 
@@ -693,6 +688,21 @@ getProductPrice(product: StoreProduct): string {
     return this.products.filter(product =>
       `${product.brand} ${product.category}`.toLowerCase().includes(term)
     ).slice(0, 8);
+  }
+
+  getFixedCategoryProducts(category: StoreCategory): StoreProduct[] {
+    const categoryName = this.normalizeCategoryName(category.name);
+    return this.products.filter(product =>
+      this.normalizeCategoryName(product.category) === categoryName
+    );
+  }
+
+  private normalizeCategoryName(value: string): string {
+    return String(value || '')
+      .normalize('NFKC')
+      .trim()
+      .toLocaleLowerCase()
+      .replace(/\s+/g, ' ');
   }
 
   openProductListing(): void {

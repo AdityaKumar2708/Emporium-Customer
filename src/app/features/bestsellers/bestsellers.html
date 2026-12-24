@@ -36,6 +36,7 @@
           [src]="getImage(product)"
           [alt]="product.name"
           loading="lazy"
+          (error)="onImageError($event)"
         />
 
         <span class="bestseller-badge">BESTSELLER</span>
@@ -52,7 +53,7 @@
 
         <div class="product-bottom">
           <span class="product-price">
-            {{ formatPrice(product.price) }}
+            {{ formatPrice(product) }}
           </span>
 
           <a

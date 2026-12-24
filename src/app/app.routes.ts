@@ -73,6 +73,15 @@ export const routes: Routes = [
           import('./features/bestsellers/bestsellers')
             .then(m => m.Bestsellers)
       },
+
+      // New Arrivals
+{
+  path: 'new-arrivals',
+  loadComponent: () =>
+    import('./features/new-arrivals/new-arrivals')
+      .then(m => m.NewArrivals)
+},
+
       // Product Details
       {
         path: 'product/:id',

@@ -46,7 +46,7 @@ interface CustomerAddress {
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './checkout.html',
   styleUrl: './checkout.scss',
 })

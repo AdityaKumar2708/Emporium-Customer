@@ -1,14 +1,28 @@
-import { Component, OnDestroy, OnInit, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectorRef
+} from '@angular/core';
 
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink
+} from '@angular/router';
+
 import { CommonModule } from '@angular/common';
 
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { Subscription } from 'rxjs';
-
 import { getAuth } from 'firebase/auth';
+
 import { db } from '../../../core/services/firebase';
-import { CatalogService, StoreCategory } from '../../../core/services/catalog.service';
+import {
+  CatalogService,
+  StoreCategory
+} from '../../../core/services/catalog.service';
+import { getCustomerFacingPrice } from '../../../core/utils/pricing';
 
 interface ProductVariant {
   id?: string;
@@ -25,6 +39,7 @@ interface Product {
   name: string;
   category: string;
   categoryId?: string;
+  categoryValues?: string[];
   brand?: string;
   price?: number | string;
   customerPrice?: number | string;
@@ -33,6 +48,17 @@ interface Product {
   variants: ProductVariant[];
   images: { url: string }[];
   description?: string;
+  status?: string;
+}
+
+interface CategoryValue {
+  id?: string;
+  categoryId?: string;
+  documentId?: string;
+  name?: string;
+  slug?: string;
+  title?: string;
+  path?: string;
 }
 
 interface Category extends StoreCategory {
@@ -70,7 +96,9 @@ export class Collection implements OnInit, OnDestroy {
   private activeCategories: StoreCategory[] = [];
   private activeProducts: Product[] = [];
   private selectedCategoryKey = '';
+
   categoryNotFound = false;
+
   private categoriesSubscription?: Subscription;
   private routeSubscription?: Subscription;
 
@@ -88,125 +116,379 @@ export class Collection implements OnInit, OnDestroy {
       console.warn('Auth state restoration failed:', error);
     }
 
-    this.categoriesSubscription = this.catalog.activeCategories$.subscribe({
-      next: categories => {
-        this.activeCategories = categories;
+    this.categoriesSubscription =
+      this.catalog.activeCategories$.subscribe({
+        next: categories => {
+          this.activeCategories = categories || [];
+          this.applyCategoryFilter();
+        },
+        error: error => {
+          console.error('Collection category loading failed:', error);
+          this.errorMessage =
+            'Unable to load collections. Please try again.';
+          this.isLoading = false;
+          this.cdr.markForCheck();
+        }
+      });
+
+    this.routeSubscription =
+      this.route.queryParamMap.subscribe(params => {
+        this.selectedCategoryKey =
+          this.normalizeCategory(params.get('category') || '');
+
         this.applyCategoryFilter();
-      },
-      error: error => {
-        console.error('Collection category loading failed:', error);
-        this.errorMessage = 'Unable to load collections. Please try again.';
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-    });
-    this.routeSubscription = this.route.queryParamMap.subscribe(params => {
-      this.selectedCategoryKey = params.get('category') || '';
-      this.applyCategoryFilter();
-    });
+      });
+
     await this.loadProducts();
   }
+
+
+  private getCategoryValues(value: any): string[] {
+  if (!value) return [];
+
+  if (typeof value === 'string') {
+    return [value.trim()].filter(Boolean);
+  }
+
+  if (typeof value === 'number') {
+    return [String(value)];
+  }
+
+  if (Array.isArray(value)) {
+    return value.flatMap(item => this.getCategoryValues(item));
+  }
+
+  if (typeof value === 'object') {
+    const values = [
+      value.id,
+      value.categoryId,
+      value.documentId,
+      value.name,
+      value.categoryName,
+      value.slug,
+      value.title,
+      value.path
+    ];
+
+    if (value.ref?.id) values.push(value.ref.id);
+    if (value._key) values.push(value._key);
+
+    return values.flatMap(item => this.getCategoryValues(item));
+  }
+
+  return [];
+}
+
+private getProductCategoryValues(data: any): string[] {
+  const values = [
+    data['category'],
+    data['categoryId'],
+    data['categoryID'],
+    data['category_id'],
+    data['categoryRef'],
+    data['categoryName'],
+    data['categorySlug'],
+    data['category_name'],
+    data['collection'],
+    data['collectionId'],
+    data['collectionName'],
+    data['categories']
+  ];
+
+  return values
+    .flatMap(value => this.getCategoryValues(value))
+    .map(value => this.normalizeCategory(value))
+    .filter(Boolean);
+}
 
   async loadProducts(): Promise<void> {
     this.isLoading = true;
     this.errorMessage = '';
-    this.cdr.detectChanges();
+    this.cdr.markForCheck();
 
     try {
+      // Keep the same active-products query used by the Dashboard. This avoids
+      // loading unrelated records and applying a second, different status gate.
       const productSnapshot = await getDocs(query(
         collection(db, 'products'),
         where('status', '==', 'active'),
       ));
 
-      this.activeProducts = productSnapshot.docs.map((document) => {
-        const data = document.data();
+      console.log('[Collections] Firestore product documents:',
+        productSnapshot.docs.map(document => ({ id: document.id, ...document.data() })));
 
-        const images: { url: string }[] = Array.isArray(data['images'])
-          ? data['images']
-              .map((image: any): { url: string } | null => {
-                if (typeof image === 'string' && image.trim()) {
-                  return { url: image };
-                }
+      this.activeProducts = productSnapshot.docs
+        .map(document => {
+          const data = document.data();
 
-                if (image && typeof image.url === 'string' && image.url.trim()) {
-                  return { url: image.url };
-                }
+          const rawStatus = String(
+            data['status'] ??
+            data['productStatus'] ??
+            'active'
+          ).trim().toLowerCase();
 
-                return null;
-              })
-              .filter((image): image is { url: string } => image !== null)
-          : [];
+          const normalizedStatus = rawStatus.replace(/[\s_-]/g, '');
 
-        return {
-          id: document.id,
-          name: data['name'] || 'Untitled Product',
-          category: data['category'] || '',
-          categoryId: typeof data['categoryId'] === 'string' ? data['categoryId'] : '',
-          brand: data['brand'] || '',
-          price: data['price'] ?? 0,
-          customerPrice: data['customerPrice'] ?? null,
-          stock: data['stock'] == null ? undefined : Number(data['stock']),
-          hasVariants: data['hasVariants'] === true,
+          const images: { url: string }[] =
+            this.normalizeImages(
+              data['images'] ??
+              data['image'] ??
+              data['imageUrl'] ??
+              data['imageURL'] ??
+              data['thumbnail'] ??
+              data['photo']
+            );
 
-          variants: Array.isArray(data['variants'])
-            ? data['variants'].map((variant: any, index: number) => ({
-                ...variant,
-                id: String(variant?.id || variant?.variantId || index),
-                options:
-                  variant?.options && typeof variant.options === 'object' ? variant.options : {},
-              }))
-            : [],
+          const categoryValues = this.getProductCategoryValues(data);
 
-          images,
-          description: data['description'] || '',
-        };
-      });
+const category = String(
+  data['categoryName'] ??
+  data['category_name'] ??
+  data['category']?.name ??
+  data['category']?.categoryName ??
+  (typeof data['category'] === 'string' ? data['category'] : '') ??
+  ''
+).trim();
+
+const categoryId = String(
+  data['categoryId'] ??
+  data['categoryID'] ??
+  data['category_id'] ??
+  data['collectionId'] ??
+  data['categoryRef']?.id ??
+  data['category']?.id ??
+  data['category']?.categoryId ??
+  ''
+).trim();
+
+          const variants: ProductVariant[] =
+            Array.isArray(data['variants'])
+              ? data['variants'].map(
+                  (variant: any, index: number) => ({
+                    ...variant,
+                    id: String(
+                      variant?.id ??
+                      variant?.variantId ??
+                      index
+                    ),
+                    options:
+                      variant?.options &&
+                      typeof variant.options === 'object'
+                        ? variant.options
+                        : {},
+                  })
+                )
+              : [];
+
+          return {
+            id: document.id,
+            name:
+              data['name'] ??
+              data['productName'] ??
+              data['title'] ??
+              'Untitled Product',
+
+            category: String(category),
+            categoryId,
+            categoryValues,
+            brand:
+              data['brand'] ??
+              data['brandName'] ??
+              data['vendor'] ??
+              '',
+
+            price:
+              data['price'] ??
+              data['sellingPrice'] ??
+              data['mrp'] ??
+              0,
+
+            customerPrice:
+              data['customerPrice'] ??
+              data['customer_price'] ??
+              data['salePrice'] ??
+              null,
+
+            stock:
+              data['stock'] == null &&
+              data['quantity'] == null
+                ? undefined
+                : Number(
+                    data['stock'] ??
+                    data['quantity']
+                  ),
+
+            hasVariants:
+              data['hasVariants'] === true ||
+              data['has_variants'] === true,
+
+            variants,
+            images,
+
+            description:
+              data['description'] ??
+              data['details'] ??
+              '',
+
+            status: normalizedStatus,
+          };
+        });
+
+      console.log('[Collections] Products after mapping:', this.activeProducts);
+
+      console.log(
+        'Collection products loaded:',
+        this.activeProducts.length
+      );
+
+      console.log(
+        'Collection categories:',
+        this.activeCategories
+      );
+
       this.applyCategoryFilter();
-      console.log('ACTIVE PRODUCTS:', this.activeProducts.length);
+
     } catch (error) {
       console.error('Collection loading failed:', error);
 
       this.activeProducts = [];
       this.categories = [];
-      this.errorMessage = 'Unable to load collections. Please try again.';
+
+      this.errorMessage =
+        'Unable to load collections. Please try again.';
+
     } finally {
       this.isLoading = false;
-      this.cdr.detectChanges();
+      this.cdr.markForCheck();
     }
   }
 
-  private applyCategoryFilter(): void {
-    const allCategories: Category[] = this.activeCategories.map(category => {
-      const adminCategoryId = category.categoryId || category.documentId;
-      const categoryName = this.normalizeCategory(category.name);
-      const categorySlug = this.normalizeCategory(category.slug);
+  private normalizeImages(value: any): { url: string }[] {
+    if (!value) {
+      return [];
+    }
 
-      return {
-        ...category,
-        products: this.activeProducts.filter(product => {
-          if (product.categoryId) {
-            return product.categoryId === adminCategoryId || product.categoryId === category.documentId;
+    const values = Array.isArray(value) ? value : [value];
+
+    return values
+      .map((image: any): { url: string } | null => {
+        if (typeof image === 'string' && image.trim()) {
+          return { url: image.trim() };
+        }
+
+        if (image && typeof image === 'object') {
+          const url =
+            image['url'] ??
+            image['imageUrl'] ??
+            image['imageURL'] ??
+            image['src'] ??
+            image['downloadURL'] ??
+            image['downloadUrl'] ??
+            image['path'] ??
+            '';
+
+          if (typeof url === 'string' && url.trim()) {
+            return { url: url.trim() };
           }
+        }
 
-          const productCategory = this.normalizeCategory(product.category);
-          return productCategory === categoryName || productCategory === categorySlug;
-        }),
-      };
-    });
-
-    this.categories = this.selectedCategoryKey
-      ? allCategories.filter(category =>
-          category.categoryId === this.selectedCategoryKey ||
-          category.documentId === this.selectedCategoryKey ||
-          category.slug === this.selectedCategoryKey
-        )
-      : allCategories;
-    this.categoryNotFound = Boolean(this.selectedCategoryKey && !this.categories.length);
-    this.cdr.detectChanges();
+        return null;
+      })
+      .filter(
+        (image): image is { url: string } =>
+          image !== null
+      );
   }
 
+ private applyCategoryFilter(): void {
+  console.log('[Collections] Selected category:', {
+    name: this.activeCategories.find(category =>
+      [category.categoryId, category.documentId, category.slug, category.name]
+        .some(value => this.normalizeCategory(value) === this.selectedCategoryKey)
+    )?.name,
+    id: this.selectedCategoryKey,
+    routeParam: this.route.snapshot.queryParamMap.get('category'),
+  });
+  console.log('[Collections] Products before category filtering:', this.activeProducts);
+
+  const allCategories: Category[] = this.activeCategories.map(category => {
+    const categoryValues = [
+      category.categoryId,
+      category.documentId,
+      category.slug,
+      category.name
+    ]
+      .flatMap(value => this.getCategoryValues(value))
+      .map(value => this.normalizeCategory(value))
+      .filter(Boolean);
+
+    const uniqueCategoryValues = [...new Set(categoryValues)];
+
+    const products = this.activeProducts.filter(product => {
+      const productValues = [
+        ...(product.categoryValues || []),
+        product.categoryId,
+        product.category
+      ]
+        .flatMap(value => this.getCategoryValues(value))
+        .map(value => this.normalizeCategory(value))
+        .filter(Boolean);
+
+      const productCategoryName = this.normalizeCategory(product.category);
+      const categoryName = this.normalizeCategory(category.name);
+
+      // Admin product documents store the selected category's display name in
+      // `category`; IDs and slugs remain supported for older/alternate records.
+      return productCategoryName === categoryName ||
+        productValues.some(value => uniqueCategoryValues.includes(value));
+    });
+
+    return {
+      ...category,
+      products
+    };
+  });
+
+  this.categories = this.selectedCategoryKey
+    ? allCategories.filter(category => {
+        const categoryValues = [
+          category.categoryId,
+          category.documentId,
+          category.slug,
+          category.name
+        ]
+          .flatMap(value => this.getCategoryValues(value))
+          .map(value => this.normalizeCategory(value));
+
+        return categoryValues.includes(this.selectedCategoryKey);
+      })
+    : allCategories;
+
+  this.categoryNotFound = Boolean(
+    this.selectedCategoryKey && !this.categories.length
+  );
+
+  console.log(
+    'Collection category product counts:',
+    this.categories.map(category => ({
+      name: category.name,
+      ids: [category.categoryId, category.documentId, category.slug],
+      count: category.products.length,
+      products: category.products.map(product => product.name)
+    }))
+  );
+  console.log('[Collections] Products after category filtering:',
+    this.categories.flatMap(category => category.products));
+  console.log('[Collections] Final array rendered by collection.html:',
+    this.categories.map(category => ({ name: category.name, products: category.products })));
+
+  this.cdr.markForCheck();
+}
+
   get selectedCategoryName(): string {
-    return this.categories.length === 1 ? this.categories[0].name : '';
+    return this.categories.length === 1
+      ? this.categories[0].name
+      : '';
   }
 
   private normalizeCategory(value: string): string {
@@ -220,27 +502,28 @@ export class Collection implements OnInit, OnDestroy {
       .replace(/\s+/g, ' ')
       .trim()
       .replace(/ies$/, 'y')
-      .replace(/(ches|shes|xes|zes)$/, (match) => match.slice(0, -2))
+      .replace(/(ches|shes|xes|zes)$/, match =>
+        match.slice(0, -2)
+      )
       .replace(/(?<!s)s$/, '');
   }
 
-  private calculateCustomerPrice(price: number | string): number {
-    const amount = Number(price);
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return 0;
-    }
-
-    return Math.round((amount * 1.03 + Number.EPSILON) * 100) / 100;
+  private calculateCustomerPrice(
+    price: number | string
+  ): number {
+    return getCustomerFacingPrice(price);
   }
 
-  private getDisplayAmount(price?: number | string, customerPrice?: number | string): number {
-    if (customerPrice !== undefined && customerPrice !== null && customerPrice !== '') {
-      const savedPrice = Number(customerPrice);
-
-      if (Number.isFinite(savedPrice) && savedPrice > 0) {
-        return savedPrice;
-      }
+  private getDisplayAmount(
+    price?: number | string,
+    customerPrice?: number | string
+  ): number {
+    if (
+      customerPrice !== undefined &&
+      customerPrice !== null &&
+      customerPrice !== ''
+    ) {
+      return getCustomerFacingPrice(price, customerPrice);
     }
 
     return this.calculateCustomerPrice(price ?? 0);
@@ -258,8 +541,13 @@ export class Collection implements OnInit, OnDestroy {
   getProductPrice(product: Product): string {
     if (this.hasVariants(product)) {
       const prices = product.variants
-        .map((variant) => this.getDisplayAmount(variant.price, variant.customerPrice))
-        .filter((price) => price > 0);
+        .map(variant =>
+          this.getDisplayAmount(
+            variant.price,
+            variant.customerPrice
+          )
+        )
+        .filter(price => price > 0);
 
       if (prices.length) {
         const min = Math.min(...prices);
@@ -273,9 +561,14 @@ export class Collection implements OnInit, OnDestroy {
       return 'Price unavailable';
     }
 
-    const price = this.getDisplayAmount(product.price, product.customerPrice);
+    const price = this.getDisplayAmount(
+      product.price,
+      product.customerPrice
+    );
 
-    return price > 0 ? this.formatCurrency(price) : 'Price unavailable';
+    return price > 0
+      ? this.formatCurrency(price)
+      : 'Price unavailable';
   }
 
   getProductImage(product: Product): string {
@@ -292,18 +585,26 @@ export class Collection implements OnInit, OnDestroy {
   hasVariants(product: Product): boolean {
     return (
       product.hasVariants === true ||
-      (Array.isArray(product.variants) && product.variants.length > 0)
+      (
+        Array.isArray(product.variants) &&
+        product.variants.length > 0
+      )
     );
   }
 
   getAvailableStock(product: Product): number {
-    if (product.stock === undefined || product.stock === null) {
+    if (
+      product.stock === undefined ||
+      product.stock === null
+    ) {
       return Number.MAX_SAFE_INTEGER;
     }
 
     const stock = Number(product.stock);
 
-    return Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : Number.MAX_SAFE_INTEGER;
+    return Number.isFinite(stock)
+      ? Math.max(0, Math.floor(stock))
+      : Number.MAX_SAFE_INTEGER;
   }
 
   isOutOfStock(product: Product): boolean {
@@ -340,15 +641,24 @@ export class Collection implements OnInit, OnDestroy {
   }
 
   private saveCart(cart: CartItem[]): void {
-    localStorage.setItem(this.cartKey, JSON.stringify(cart));
+    localStorage.setItem(
+      this.cartKey,
+      JSON.stringify(cart)
+    );
 
-    window.dispatchEvent(new Event('emporium-cart-updated'));
+    window.dispatchEvent(
+      new Event('emporium-cart-updated')
+    );
 
     this.cdr.detectChanges();
   }
 
   getCartQuantity(productId: string): number {
-    const item = this.getCart().find((item) => item.productId === productId && !item.variantId);
+    const item = this.getCart().find(
+      item =>
+        item.productId === productId &&
+        !item.variantId
+    );
 
     return item?.quantity || 0;
   }
@@ -364,24 +674,42 @@ export class Collection implements OnInit, OnDestroy {
       return;
     }
 
-    const price = this.getDisplayAmount(product.price, product.customerPrice);
+    const price = this.getDisplayAmount(
+      product.price,
+      product.customerPrice
+    );
 
     if (price <= 0) {
-      window.alert('Price is currently unavailable for this product.');
+      window.alert(
+        'Price is currently unavailable for this product.'
+      );
       return;
     }
 
     const cart = this.getCart();
 
     const currentQuantity =
-      cart.find((item) => item.productId === product.id && !item.variantId)?.quantity || 0;
+      cart.find(
+        item =>
+          item.productId === product.id &&
+          !item.variantId
+      )?.quantity || 0;
 
-    if (currentQuantity >= this.getAvailableStock(product)) {
-      window.alert('Requested quantity exceeds available stock.');
+    if (
+      currentQuantity >=
+      this.getAvailableStock(product)
+    ) {
+      window.alert(
+        'Requested quantity exceeds available stock.'
+      );
       return;
     }
 
-    const existing = cart.find((item) => item.productId === product.id && !item.variantId);
+    const existing = cart.find(
+      item =>
+        item.productId === product.id &&
+        !item.variantId
+    );
 
     if (existing) {
       existing.quantity += 1;
@@ -392,7 +720,9 @@ export class Collection implements OnInit, OnDestroy {
         name: product.name,
         brand: product.brand,
         category: product.category,
-        image: this.getProductImage(product) || 'assets/images/product-placeholder.png',
+        image:
+          this.getProductImage(product) ||
+          'assets/images/product-placeholder.png',
         price,
         quantity: 1,
       });
@@ -413,7 +743,11 @@ export class Collection implements OnInit, OnDestroy {
 
     const cart = this.getCart();
 
-    const index = cart.findIndex((item) => item.productId === product.id && !item.variantId);
+    const index = cart.findIndex(
+      item =>
+        item.productId === product.id &&
+        !item.variantId
+    );
 
     if (index === -1) return;
 
@@ -437,15 +771,22 @@ export class Collection implements OnInit, OnDestroy {
       return;
     }
 
-    const price = this.getDisplayAmount(product.price, product.customerPrice);
+    const price = this.getDisplayAmount(
+      product.price,
+      product.customerPrice
+    );
 
     if (price <= 0) {
-      window.alert('Price is currently unavailable for this product.');
+      window.alert(
+        'Price is currently unavailable for this product.'
+      );
       return;
     }
 
     if (this.getAvailableStock(product) <= 0) {
-      window.alert('This product is currently out of stock.');
+      window.alert(
+        'This product is currently out of stock.'
+      );
       return;
     }
 
@@ -454,7 +795,9 @@ export class Collection implements OnInit, OnDestroy {
       name: product.name,
       brand: product.brand,
       category: product.category,
-      image: this.getProductImage(product) || 'assets/images/product-placeholder.png',
+      image:
+        this.getProductImage(product) ||
+        'assets/images/product-placeholder.png',
       price,
       quantity: 1,
     };
@@ -464,17 +807,24 @@ export class Collection implements OnInit, OnDestroy {
       JSON.stringify({
         type: 'single',
         items: [item],
-      }),
+      })
     );
 
     void this.router.navigate(['/checkout']);
   }
 
-  trackByCategory(_index: number, category: Category): string {
-    return this.catalog.categoryKey(category);
+  trackByCategory(
+    index: number,
+    category: Category | null | undefined
+  ): string | number {
+    if (!category) return index;
+    return category.categoryId || category.documentId || category.slug || `category-${index}`;
   }
 
-  trackByProduct(_index: number, product: Product): string {
+  trackByProduct(
+    _index: number,
+    product: Product
+  ): string {
     return product.id;
   }
 

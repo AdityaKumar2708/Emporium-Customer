@@ -43,12 +43,54 @@
 }
 
 .back-btn {
-  color: #444;
-  padding: 10px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  padding: 11px 20px;
+  min-height: 42px;
+
+  background: #fff8ee;
+  color: #760b2b;
+
+  border: 1px solid #eadfd2;
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: all 0.25s ease;
+
+  i {
+    font-size: 16px;
+    transition: transform 0.25s ease;
+  }
+
+  span {
+    line-height: 1;
+  }
 
   &:hover {
-    color: #000;
-    transform: translateX(-3px);
+    background: #760b2b;
+    color: #fff;
+    border-color: #760b2b;
+    box-shadow: 0 4px 12px rgba(118, 11, 43, 0.15);
+
+    i {
+      transform: translateX(-3px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #760b2b;
+    outline-offset: 3px;
   }
 }
 
@@ -1136,14 +1178,14 @@
   border-bottom: none;
 }
 
-.product-service-info .service-info-item > i {
+.product-service-info .service-info-item>i {
   font-size: 21px;
   color: #333;
   margin-top: 2px;
   flex-shrink: 0;
 }
 
-.product-service-info .service-info-item > div {
+.product-service-info .service-info-item>div {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1168,7 +1210,7 @@
   background: #fafafa;
 }
 
-.product-service-info .delivery-info-item > i {
+.product-service-info .delivery-info-item>i {
   color: #287a4b;
 }
 
@@ -1190,7 +1232,7 @@
     gap: 11px;
   }
 
-  .product-service-info .service-info-item > i {
+  .product-service-info .service-info-item>i {
     font-size: 19px;
   }
 

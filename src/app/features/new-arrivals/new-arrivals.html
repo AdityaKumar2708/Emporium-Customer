@@ -1,1 +1,70 @@
-<p>new-arrivals works!</p>
+<section class="new-arrivals-page">
+
+  <button class="back-button" (click)="goBack()">
+    ← Back
+  </button>
+
+  <div class="new-arrivals-header">
+    <span class="section-eyebrow">FRESHLY ADDED TO OUR STORE</span>
+
+    <h1>New Arrivals</h1>
+
+    <p>Discover the latest pieces for your creative projects.</p>
+  </div>
+
+  @if (isLoading) {
+  <div class="catalogue-message">
+    Loading new arrivals...
+  </div>
+  } @else if (errorMessage) {
+  <div class="catalogue-message error">
+    {{ errorMessage }}
+  </div>
+  } @else {
+
+  <div class="new-arrivals-grid">
+
+    @for (product of products; track product.id) {
+
+    <article class="emporium-product-card" (click)="openProduct(product.id)" tabindex="0" role="button"
+      (keydown.enter)="openProduct(product.id)">
+
+      <div class="emporium-product-image">
+
+        @if (product.images.length) {
+        <img [src]="product.images[0].url" [alt]="product.name" loading="lazy" />
+        } @else {
+        <span>THE EMPORIUM</span>
+        }
+
+        <span class="product-ribbon">
+          New Arrival
+        </span>
+
+      </div>
+
+      <div class="emporium-product-info">
+
+        <small>{{ product.category || product.brand }}</small>
+
+        <h3>{{ product.name }}</h3>
+
+        <p>{{ getProductPrice(product) }}</p>
+
+      </div>
+
+    </article>
+
+    } @empty {
+
+    <div class="catalogue-message">
+      No new arrivals are available right now.
+    </div>
+
+    }
+
+  </div>
+
+  }
+
+</section>

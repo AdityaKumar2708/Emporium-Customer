@@ -39,7 +39,7 @@
 
         <div class="main-image-wrapper">
 
-          <img [src]="selectedImage || product.images?.[0]?.url || 'assets/images/product-placeholder.png'"
+          <img [src]="selectedImage || product.images[0].url || 'assets/images/product-placeholder.png'"
             [alt]="product.name" class="main-product-image" (error)="onImageError($event)" />
 
           <span class="product-badge" *ngIf="product.isNewArrival">
@@ -54,7 +54,7 @@
         </div>
 
         <!-- Image Thumbnails -->
-        <div class="product-thumbnails" *ngIf="(product.images?.length ?? 0) > 1">
+        <div class="product-thumbnails" *ngIf="product.images.length > 1">
 
           <button type="button" class="thumbnail-item" *ngFor="let image of product.images; let i = index"
             [class.active]="selectedImage === image.url || (!selectedImage && i === 0)"
@@ -110,7 +110,7 @@
 
 
         <!-- Variant Selection -->
-        <div class="product-variants" *ngIf="product.hasVariants && product.variants?.length">
+        <div class="product-variants" *ngIf="product.hasVariants && product.variants.length">
 
           <h3>Select Variant</h3>
 
@@ -260,25 +260,25 @@
               <strong>Delivery Information</strong>
 
               <span *ngIf="defaultAddress">
-        Delivering to {{ defaultAddress.city }},
-        {{ defaultAddress.pincode }}
-      </span>
+                Delivering to {{ defaultAddress.city }},
+                {{ defaultAddress.pincode }}
+              </span>
 
               <span *ngIf="isCheckingDelivery">
-        Checking expected delivery date...
-      </span>
+                Checking expected delivery date...
+              </span>
 
               <span *ngIf="expectedDeliveryDate && !isCheckingDelivery">
-        Expected Delivery: {{ expectedDeliveryDate }}
-      </span>
+                Expected Delivery: {{ expectedDeliveryDate }}
+              </span>
 
               <span *ngIf="deliveryError">
-        {{ deliveryError }}
-      </span>
+                {{ deliveryError }}
+              </span>
 
               <span *ngIf="!defaultAddress && !deliveryError">
-        Add a default address to check delivery date.
-      </span>
+                Add a default address to check delivery date.
+              </span>
             </div>
           </div>
 
@@ -346,7 +346,7 @@
 
 
     <!-- Related Products -->
-    <section class="related-products" *ngIf="relatedProducts?.length">
+    <section class="related-products" *ngIf="relatedProducts.length">
 
       <div class="related-products-heading">
         <div>
@@ -367,7 +367,7 @@
 
           <div class="related-product-image">
 
-            <img [src]="item.images?.[0]?.url || 'assets/images/product-placeholder.png'" [alt]="item.name"
+            <img [src]="item.images[0].url || 'assets/images/product-placeholder.png'" [alt]="item.name"
               (error)="onImageError($event)" />
 
           </div>

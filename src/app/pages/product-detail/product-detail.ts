@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '../../core/services/firebase';
+import { formatCustomerPrice, getCustomerFacingPrice } from '../../core/utils/pricing';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { auth } from '../../core/services/firebase';
 
@@ -413,26 +414,15 @@ export class ProductDetail implements OnInit, OnDestroy {
   }
 
   private calculateCustomerPrice(price: number): number {
-    if (!Number.isFinite(price) || price <= 0) {
-      return 0;
-    }
-
-    return Math.round((price * 1.03 + Number.EPSILON) * 100) / 100;
+    return getCustomerFacingPrice(price);
   }
 
   private getDisplayPrice(price: number, customerPrice: number | null): number {
-    if (customerPrice !== null && Number.isFinite(customerPrice) && customerPrice > 0) {
-      return customerPrice;
-    }
-
-    return this.calculateCustomerPrice(price);
+    return getCustomerFacingPrice(price, customerPrice);
   }
 
   private formatPrice(price: number): string {
-    return `₹${price.toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+    return formatCustomerPrice(price);
   }
 
   getProductPrice(product: Product): string {

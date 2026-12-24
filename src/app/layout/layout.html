@@ -197,7 +197,15 @@
 
           </a>
 
-          <span class="collection-link collection-empty" *ngIf="collections.length === 0">
+          <span class="collection-link collection-empty" *ngIf="collectionsLoading">
+            Loading collections...
+          </span>
+
+          <span class="collection-link collection-empty" *ngIf="!collectionsLoading && collectionsError">
+            Collections could not be loaded. Please refresh and try again.
+          </span>
+
+          <span class="collection-link collection-empty" *ngIf="!collectionsLoading && !collectionsError && collections.length === 0">
             No collections available
           </span>
 

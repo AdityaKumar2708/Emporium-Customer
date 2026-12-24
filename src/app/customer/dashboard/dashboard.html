@@ -118,7 +118,8 @@
       <div class="emporium-product-grid">
         @for (product of (featuredTab === 'new' ? (newArrivals.length ? newArrivals : (trendingProducts.length ?
         trendingProducts : products)) : bestsellers); track product.id) {
-        <article class="emporium-product-card">
+        <article class="emporium-product-card" (click)="router.navigate(['/product', product.id])"
+          style="cursor: pointer;">
           <button type="button" class="product-image-button" (click)="openProductListing()"
             [attr.aria-label]="'View ' + product.name">
             <div class="emporium-product-image">
@@ -140,7 +141,12 @@
         }
       </div>
       }
-      <a class="text-link" routerLink="/products">Shop all products →</a>
+      <a class="shop-all-products" [routerLink]="featuredTab === 'new'
+      
+    ? ['/new-arrivals']
+    : ['/bestsellers']">
+        Shop all products →
+      </a>
     </section>
 
     <section class="emporium-effect-section" id="about">
@@ -175,6 +181,75 @@
         <span class="effect-label effect-label-right">INSPIRE</span>
         }
       </div>
+    </section>
+
+    <!-- Product carousels for active fixed categories -->
+    @for (category of fixedCategories; track catalog.categoryKey(category)) {
+    @if (getFixedCategoryProducts(category).length) {
+    <section class="fixed-category-products-section"
+      [attr.aria-labelledby]="'fixed-category-' + catalog.categoryKey(category)">
+      <div class="fixed-category-products-heading">
+        <h2 [id]="'fixed-category-' + catalog.categoryKey(category)">{{ category.name }}</h2>
+        <a [routerLink]="['/collections']" [queryParams]="{ category: catalog.categoryKey(category) }">
+          View All <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <div class="fixed-category-products-row" [attr.aria-label]="category.name + ' products'">
+        @for (product of getFixedCategoryProducts(category); track product.id) {
+        <a class="emporium-product-card fixed-category-product-card" [routerLink]="['/product', product.id]">
+          <div class="emporium-product-image">
+            @if (product.images.length) {
+            <img [src]="product.images[0].url" [alt]="product.name" loading="lazy" />
+            } @else {
+            <span>THE EMPORIUM</span>
+            }
+            @if (product.isNewArrival) { <span class="product-ribbon">New Arrival</span> }
+            @else if (product.isBestseller) { <span class="product-ribbon">Bestseller</span> }
+          </div>
+          <div class="emporium-product-info">
+            @if (product.brand) { <small>{{ product.brand }}</small> }
+            <h3>{{ product.name }}</h3>
+            <p>{{ getProductPrice(product) }}</p>
+          </div>
+        </a>
+        }
+      </div>
+    </section>
+    }
+    }
+
+    <!-- FIXED CATEGORY PRODUCT SECTIONS -->
+    <section class="fixed-category-section" *ngFor="let category of fixedCategories">
+
+      <div class="fixed-category-header">
+        <div>
+          <span class="section-eyebrow">CURATED FOR YOU</span>
+          <h2>{{ category.name }}</h2>
+        </div>
+
+        <a [routerLink]="['/collections']" [queryParams]="{ category: category.name }">
+          View All →
+        </a>
+      </div>
+
+      <div class="fixed-category-products">
+        <div class="product-card" *ngFor="let product of getFixedCategoryProducts(category)"
+          [routerLink]="['/product', product.id]">
+
+          <div class="product-image">
+            <img [src]="product.images?.[0]" [alt]="product.name" loading="lazy">
+          </div>
+
+          <div class="product-info">
+            <span class="product-brand">{{ product.brand }}</span>
+            <h3>{{ product.name }}</h3>
+            <p>₹{{ product.customerPrice || product.price }}</p>
+          </div>
+
+        </div>
+      </div>
+
     </section>
 
     <!-- Noor Gallery -->
@@ -219,8 +294,8 @@
       <div class="footer-column">
         <h3>CUSTOMER SERVICE</h3>
         <button type="button" class="footer-text-button" (click)="openContactModal()">Contact Support</button>
-        <a routerLink="/orders">Track Order</a><a
-          href="#contact">Shipping Information</a><a href="#contact">Returns &amp; Refunds</a>
+        <a routerLink="/orders">Track Order</a><a href="#contact">Shipping Information</a><a href="#contact">Returns
+          &amp; Refunds</a>
       </div>
       <div class="footer-newsletter">
         <h3>STAY INSPIRED</h3>
@@ -240,7 +315,8 @@
 
       <div class="footer-bottom">
         <span>© 2026 THE EMPORIUM. All Rights Reserved.
-          <a class="footer-credit" [href]="supportContact.website" target="_blank" rel="noopener noreferrer">Crafted by rKind Labs</a>
+          <a class="footer-credit" [href]="supportContact.website" target="_blank" rel="noopener noreferrer">Crafted by
+            rKind Labs</a>
         </span>
         <a href="#home">Back to top ↑</a>
       </div>
@@ -262,30 +338,37 @@
         <div class="contact-modal-options">
           @if (supportContact.email) {
           <a class="contact-modal-option" [href]="'mailto:' + supportContact.email">
-            <span aria-hidden="true">✉</span><span><small>Email</small><strong>{{ supportContact.email }}</strong></span>
+            <span aria-hidden="true">✉</span><span><small>Email</small><strong>{{ supportContact.email
+                }}</strong></span>
           </a>
           } @else {
-          <div class="contact-modal-option contact-modal-option-muted"><span aria-hidden="true">✉</span><span><small>Email</small><strong>Details to be added</strong></span></div>
+          <div class="contact-modal-option contact-modal-option-muted"><span
+              aria-hidden="true">✉</span><span><small>Email</small><strong>Details to be added</strong></span></div>
           }
 
           @if (supportContact.phone) {
           <a class="contact-modal-option" [href]="'tel:' + supportContact.phone">
-            <span aria-hidden="true">☎</span><span><small>Phone</small><strong>{{ supportContact.phone }}</strong></span>
+            <span aria-hidden="true">☎</span><span><small>Phone</small><strong>{{ supportContact.phone
+                }}</strong></span>
           </a>
           } @else {
-          <div class="contact-modal-option contact-modal-option-muted"><span aria-hidden="true">☎</span><span><small>Phone</small><strong>Details to be added</strong></span></div>
+          <div class="contact-modal-option contact-modal-option-muted"><span
+              aria-hidden="true">☎</span><span><small>Phone</small><strong>Details to be added</strong></span></div>
           }
 
           @if (supportWhatsAppUrl) {
           <a class="contact-modal-option" [href]="supportWhatsAppUrl" target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>{{ supportContact.whatsapp }}</strong></span>
+            <span aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>{{ supportContact.whatsapp
+                }}</strong></span>
           </a>
           } @else {
-          <div class="contact-modal-option contact-modal-option-muted"><span aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>Details to be added</strong></span></div>
+          <div class="contact-modal-option contact-modal-option-muted"><span
+              aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>Details to be added</strong></span></div>
           }
 
           <a class="contact-modal-option" [href]="supportContact.website" target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">↗</span><span><small>Website</small><strong>{{ supportContact.website }}</strong></span>
+            <span aria-hidden="true">↗</span><span><small>Website</small><strong>{{ supportContact.website
+                }}</strong></span>
           </a>
         </div>
       </section>

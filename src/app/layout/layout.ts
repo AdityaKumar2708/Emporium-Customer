@@ -1,5 +1,5 @@
 
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -44,7 +44,7 @@ interface SearchProduct {
   templateUrl: './layout.html',
   styleUrl: './layout.scss'
 })
-export class Layout implements OnDestroy {
+export class Layout implements OnInit, OnDestroy {
 
   cartCount = 0;
 
@@ -59,6 +59,8 @@ export class Layout implements OnDestroy {
   isCollectionsOpen = true;
 
   collections: StoreCategory[] = [];
+  collectionsLoading = true;
+  collectionsError = false;
 
   // Search
 isSearchOpen = false;
@@ -78,20 +80,29 @@ private hasLoadedSearchProducts = false;
       }
     });
 
-    this.categoriesSubscription = this.catalog.activeCategories$.subscribe({
-      next: (categories) => this.collections = categories,
-      error: (error) => {
-        console.error('Category loading error:', error);
-        this.collections = [];
-      },
-    });
-
     this.refreshCartCount();
 
     window.addEventListener(
       'emporium-cart-updated',
       this.cartUpdatedHandler
     );
+  }
+
+  ngOnInit(): void {
+    // Subscribe after construction so a synchronously replayed category value
+    // is applied before Angular's first template check, avoiding NG0100.
+    this.categoriesSubscription = this.catalog.activeCategories$.subscribe({
+      next: (categories) => {
+        this.collections = categories;
+        this.collectionsLoading = false;
+        this.collectionsError = false;
+      },
+      error: (error) => {
+        console.error('Category loading error:', error);
+        this.collectionsLoading = false;
+        this.collectionsError = true;
+      },
+    });
   }
 
   // Sidebar collapse / expand

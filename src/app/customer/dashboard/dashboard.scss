@@ -4005,3 +4005,238 @@ a {
     margin: 8px 0 0;
   }
 }
+
+.fixed-category-products-section {
+  padding: 34px clamp(18px, 5vw, 76px);
+  background: #f7f5ef;
+  color: #173b35;
+}
+
+.fixed-category-products-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 1320px);
+  margin: 0 auto 16px;
+}
+
+.fixed-category-products-heading h2 {
+  margin: 0;
+  color: #173b35;
+  font-size: clamp(21px, 2.4vw, 29px);
+  font-weight: 600;
+}
+
+.fixed-category-products-heading a {
+  flex: 0 0 auto;
+  color: #725a38;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid #b99d70;
+  padding-bottom: 4px;
+}
+
+.fixed-category-products-heading a span {
+  margin-left: 5px;
+}
+
+.fixed-category-products-row {
+  display: flex;
+  gap: 16px;
+  width: min(100%, 1320px);
+  margin: 0 auto;
+  overflow-x: auto;
+  padding: 2px 2px 15px;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #c9b89d transparent;
+}
+
+.fixed-category-product-card {
+  display: flex;
+  flex: 0 0 clamp(210px, 23vw, 270px);
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e7e0d5;
+  border-radius: 5px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+  scroll-snap-align: start;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.fixed-category-product-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgb(28 48 40 / 10%);
+}
+
+.fixed-category-product-card .emporium-product-image {
+  aspect-ratio: 4 / 5;
+}
+
+.fixed-category-product-card .emporium-product-info {
+  flex: 1;
+}
+
+@media (max-width: 600px) {
+  .fixed-category-products-section {
+    padding: 28px 16px;
+  }
+
+  .fixed-category-products-row {
+    gap: 12px;
+  }
+
+  .fixed-category-product-card {
+    flex-basis: min(72vw, 245px);
+  }
+}
+
+
+.fixed-category-section {
+  padding: 45px 30px;
+  overflow: hidden;
+}
+
+.fixed-category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+
+  h2 {
+    font-size: 30px;
+    color: #173f39;
+    margin: 8px 0;
+  }
+
+  a {
+    color: #6b001f;
+    text-decoration: none;
+    font-weight: 600;
+  }
+}
+
+.section-eyebrow {
+  color: #a57b42;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.fixed-category-products {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  padding-bottom: 15px;
+
+  &::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d6c4a5;
+    border-radius: 10px;
+  }
+}
+
+.product-card {
+  flex: 0 0 240px;
+  border: 1px solid #eee5d9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  cursor: pointer;
+  transition: transform 0.2s;
+
+  &:hover {
+    transform: translateY(-4px);
+  }
+}
+
+.product-image {
+  height: 240px;
+  background: #f5f1eb;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.product-info {
+  padding: 14px;
+
+  .product-brand {
+    font-size: 11px;
+    color: #a57b42;
+    text-transform: uppercase;
+  }
+
+  h3 {
+    font-size: 16px;
+    margin: 8px 0;
+    color: #173f39;
+  }
+
+  p {
+    font-weight: 700;
+    color: #173f39;
+  }
+}
+
+@media (max-width: 768px) {
+  .fixed-category-section {
+    padding: 30px 16px;
+  }
+
+  .fixed-category-header h2 {
+    font-size: 23px;
+  }
+
+  .product-card {
+    flex-basis: 180px;
+  }
+
+  .product-image {
+    height: 180px;
+  }
+}
+
+/* Shop All Products Button */
+.shop-all-products {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: fit-content;
+  margin: 28px auto 40px;
+
+  padding: 12px 24px;
+
+  font-size: 15px;
+  font-weight: 500;
+  color: #164f49;
+
+  text-decoration: none;
+  border: 1px solid #dce7dd;
+  border-radius: 30px;
+
+  background: #ffffff;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: #edf3ed;
+    border-color: #164f49;
+    transform: translateY(-2px);
+  }
+}
