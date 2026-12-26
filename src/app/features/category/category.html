@@ -1,0 +1,65 @@
+<div class="category-page">
+
+  <button class="back-button" type="button" (click)="goBack()">
+    <span>←</span> Back
+  </button>
+
+  <header class="category-header">
+    <span class="eyebrow">THE EMPORIUM</span>
+    <h1>Explore Categories</h1>
+    <p>Discover our collection of creative supplies.</p>
+  </header>
+
+  <div class="loading-state" *ngIf="isLoading">
+    Loading categories...
+  </div>
+
+  <div class="error-state" *ngIf="!isLoading && errorMessage">
+    <p>{{ errorMessage }}</p>
+    <button type="button" (click)="loadCategories()">Try Again</button>
+  </div>
+
+  <div class="empty-state" *ngIf="!isLoading && !errorMessage && categories.length === 0">
+    No active categories found.
+  </div>
+
+  <div class="category-grid" *ngIf="!isLoading && !errorMessage">
+
+    <article class="category-card" *ngFor="let category of categories" (click)="openCategory(category)" tabindex="0"
+      role="link" (keydown.enter)="openCategory(category)"
+      (keydown.space)="$event.preventDefault(); openCategory(category)">
+
+      <div class="category-image-wrapper">
+
+        <img *ngIf="category.imageUrl" [src]="category.imageUrl" [alt]="category.name" loading="lazy" />
+
+        <div class="image-placeholder" *ngIf="!category.imageUrl">
+          <span>THE EMPORIUM</span>
+        </div>
+
+        <span class="category-badge">
+          {{ category.brand || 'Collection' }}
+        </span>
+
+      </div>
+
+      <div class="category-content">
+
+        <h2>{{ category.name }}</h2>
+
+        <p class="category-description">
+          {{ category.description || 'Explore products in this collection.' }}
+        </p>
+
+        <div class="category-footer">
+          <span>Explore Collection</span>
+          <span class="arrow">→</span>
+        </div>
+
+      </div>
+
+    </article>
+
+  </div>
+
+</div>

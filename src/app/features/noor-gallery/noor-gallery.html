@@ -1,1 +1,402 @@
-<p>noor-gallery works!</p>
+<section class="noor-gallery-page">
+
+  <!-- HERO -->
+  <header class="gallery-hero">
+
+    <div class="hero-background-flower flower-one">✿</div>
+    <div class="hero-background-flower flower-two">❀</div>
+
+    <div class="hero-inner">
+
+      <div class="hero-copy">
+
+        <div class="hero-label">
+          <span class="label-line"></span>
+          A LITTLE WORLD OF BEAUTY
+          <span class="label-line"></span>
+        </div>
+
+        <h1>
+          Made with Love.<br />
+          <span>Collected with Grace.</span>
+        </h1>
+
+        <p class="hero-text">
+          Discover beautiful creations, thoughtful details
+          and timeless pieces that make every moment special.
+        </p>
+
+        <div class="hero-bottom">
+
+          <span class="hero-brand">
+            NOOR GALLERY
+          </span>
+
+          <span class="hero-brand-separator"></span>
+
+          <span class="hero-tagline">
+            Beauty in Every Detail
+          </span>
+
+        </div>
+
+      </div>
+
+      <div class="hero-art">
+
+        <div class="hero-art-frame">
+
+          <div class="hero-art-inner">
+
+            <span class="art-top-label">
+              THE ART OF BEAUTIFUL GIVING
+            </span>
+
+            <div class="art-flower">
+              ❀
+            </div>
+
+            <div class="art-center-text">
+              <span>Thoughtful</span>
+              <strong>Creations</strong>
+              <span>For Every Occasion</span>
+            </div>
+
+            <span class="art-bottom-label">
+              MADE WITH LOVE · NOOR GALLERY
+            </span>
+
+          </div>
+
+        </div>
+
+        <div class="art-floating-note">
+          <span>✿</span>
+          <div>
+            <strong>Beautifully Yours</strong>
+            <small>Every piece tells a story</small>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="hero-bottom-border"></div>
+
+  </header>
+
+
+  <!-- INTRO STRIP -->
+  <section class="noor-intro">
+
+    <div class="intro-item">
+      <span class="intro-icon">✿</span>
+      <span>Thoughtfully Curated</span>
+    </div>
+
+    <div class="intro-divider"></div>
+
+    <div class="intro-item">
+      <span class="intro-icon">❀</span>
+      <span>Beautifully Designed</span>
+    </div>
+
+    <div class="intro-divider"></div>
+
+    <div class="intro-item">
+      <span class="intro-icon">♡</span>
+      <span>Made for Meaningful Moments</span>
+    </div>
+
+  </section>
+
+
+  <!-- PRODUCTS -->
+  <main class="noor-collection">
+
+    <div class="collection-header">
+
+      <div class="collection-heading">
+
+        <span class="section-eyebrow">
+          THE NOOR EDIT
+        </span>
+
+        <h2>
+          Explore the <span>Collection.</span>
+        </h2>
+
+        <p>
+          Beautiful things, thoughtfully chosen for you.
+        </p>
+
+      </div>
+
+      <div class="collection-count">
+
+        <span class="count-number">
+          {{ products.length }}
+        </span>
+
+        <span class="count-label">
+          PIECES<br />IN OUR COLLECTION
+        </span>
+
+      </div>
+
+    </div>
+
+
+    <!-- SEARCH -->
+    <div class="collection-toolbar">
+
+      <div class="search-field">
+
+        <span class="search-symbol">⌕</span>
+
+        <input type="text" [value]="searchTerm" (input)="searchTerm = $any($event.target).value"
+          placeholder="Find something beautiful..." aria-label="Search Noor Gallery products" />
+
+        @if (searchTerm) {
+
+        <button type="button" class="search-clear" (click)="searchTerm = ''" aria-label="Clear search">
+          ×
+        </button>
+
+        }
+
+      </div>
+
+      <div class="collection-note">
+        <span class="note-flower">✿</span>
+        <span>THE NOOR GALLERY COLLECTION</span>
+      </div>
+
+    </div>
+
+
+    <!-- LOADING -->
+    @if (isLoading) {
+
+    <div class="noor-message">
+
+      <div class="message-flower loading-flower">
+        ✿
+      </div>
+
+      <h3>Gathering Beautiful Things</h3>
+
+      <p>
+        Your Noor Gallery collection is on its way.
+      </p>
+
+    </div>
+
+    }
+
+
+    <!-- ERROR -->
+    @else if (errorMessage) {
+
+    <div class="noor-message">
+
+      <div class="message-flower">
+        !
+      </div>
+
+      <h3>We Couldn't Load the Collection</h3>
+
+      <p>
+        Please try again in a moment.
+      </p>
+
+      <button type="button" class="noor-action" (click)="loadProducts()">
+        Try Again
+      </button>
+
+    </div>
+
+    }
+
+
+    <!-- FIREBASE PRODUCTS -->
+    @else if (filteredProducts.length > 0) {
+
+    <div class="noor-product-grid">
+
+      @for (
+      product of filteredProducts;
+      track trackProduct($index, product)
+      ) {
+
+      <article class="noor-product-card">
+
+        <!-- PRODUCT IMAGE -->
+        <div class="noor-product-image">
+
+          @if (getProductImage(product)) {
+
+          <img [src]="getProductImage(product)" [alt]="product.name" loading="lazy"
+            (error)="onProductImageError($event)" />
+
+          } @else {
+
+          <div class="noor-image-fallback">
+            <span>✿</span>
+            <small>NOOR GALLERY</small>
+          </div>
+
+          }
+
+          <div class="image-overlay"></div>
+
+          <span class="image-tag">
+            NOOR EDIT
+          </span>
+
+          <span class="image-flower">
+            ✿
+          </span>
+
+        </div>
+
+
+        <!-- PRODUCT INFO -->
+        <div class="noor-product-info">
+
+          @if (product.category) {
+
+          <span class="product-category">
+            {{ product.category }}
+          </span>
+
+          }
+
+          <h3>
+            {{ product.name }}
+          </h3>
+
+          @if (product.description) {
+
+          <p class="product-description">
+            {{ product.description }}
+          </p>
+
+          }
+
+          <div class="product-price-row">
+
+            <div class="product-price-info">
+
+              <span class="price-caption">
+                A beautiful choice
+              </span>
+
+              <strong>
+                ₹{{ getProductPrice(product) | number:'1.2-2' }}
+              </strong>
+
+            </div>
+
+            <span class="price-decoration">
+              ❀
+            </span>
+
+          </div>
+
+        </div>
+
+      </article>
+
+      }
+
+    </div>
+
+    }
+
+
+    <!-- SEARCH EMPTY -->
+    @else if (searchTerm) {
+
+    <div class="noor-message">
+
+      <div class="message-flower">
+        ⌕
+      </div>
+
+      <h3>Nothing Found Just Yet</h3>
+
+      <p>
+        We couldn't find anything matching "{{ searchTerm }}".
+        Try a different name or category.
+      </p>
+
+      <button type="button" class="noor-action" (click)="searchTerm = ''">
+        View All Creations
+      </button>
+
+    </div>
+
+    }
+
+
+    <!-- NO PRODUCTS FROM ADMIN -->
+    @else {
+
+    <div class="noor-message">
+
+      <div class="message-flower">
+        ❀
+      </div>
+
+      <h3>Something Beautiful Is Coming</h3>
+
+      <p>
+        Our collection is being prepared.
+        Come back soon to discover our latest creations.
+      </p>
+
+    </div>
+
+    }
+
+  </main>
+
+
+  <!-- BRAND FOOTER -->
+  <section class="noor-brand-footer">
+
+    <div class="footer-floral-decoration">
+      ❀
+    </div>
+
+    <span class="footer-eyebrow">
+      A LITTLE BEAUTY, A LOT OF LOVE
+    </span>
+
+    <h2>
+      Every Detail Has<br />
+      <span>a Little Magic.</span>
+    </h2>
+
+    <p>
+      Beautiful creations for the moments<br />
+      you want to remember.
+    </p>
+
+    <div class="footer-brand-line">
+
+      <span></span>
+
+      <div>
+        NOOR GALLERY
+      </div>
+
+      <span></span>
+
+    </div>
+
+  </section>
+
+</section>

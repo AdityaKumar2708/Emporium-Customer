@@ -1,8 +1,7 @@
 export const RKIND_LABS_SUPPORT = {
-  name: 'rKind Labs',
+  name: 'JUS EMPORIUM',
   tagline: 'Digital Solutions',
-  email: '',
-  phone: '',
+  email: 'orignalsummyy@gmail.com',
+  phone: '8421503374',
   whatsapp: '',
-  website: 'https://rkindlabs.in',
 } as const;

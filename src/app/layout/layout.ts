@@ -1,25 +1,15 @@
-
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 
-import {
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet
-} from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth, db } from '../core/services/firebase';
 import { Subscription } from 'rxjs';
 import { CatalogService, StoreCategory } from '../core/services/catalog.service';
-import {
-  collection,
-  getDocs,
-  query,
-  where
-} from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 
 interface SearchProduct {
   id: string;
@@ -34,18 +24,11 @@ interface SearchProduct {
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [
-  CommonModule,
-  FormsModule,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet
-],
+  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './layout.html',
-  styleUrl: './layout.scss'
+  styleUrl: './layout.scss',
 })
 export class Layout implements OnInit, OnDestroy {
-
   cartCount = 0;
 
   isLoggedIn = false;
@@ -63,15 +46,18 @@ export class Layout implements OnInit, OnDestroy {
   collectionsError = false;
 
   // Search
-isSearchOpen = false;
-searchQuery = '';
-searchProducts: SearchProduct[] = [];
-filteredSearchProducts: SearchProduct[] = [];
-isSearchLoading = false;
-private hasLoadedSearchProducts = false;
+  isSearchOpen = false;
+  searchQuery = '';
+  searchProducts: SearchProduct[] = [];
+  filteredSearchProducts: SearchProduct[] = [];
+  isSearchLoading = false;
+  private hasLoadedSearchProducts = false;
 
-  constructor(private router: Router, readonly catalog: CatalogService) {
-
+  constructor(
+    private router: Router,
+    readonly catalog: CatalogService,
+    private cdr: ChangeDetectorRef,
+  ) {
     this.unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       this.isLoggedIn = !!user;
 
@@ -82,25 +68,24 @@ private hasLoadedSearchProducts = false;
 
     this.refreshCartCount();
 
-    window.addEventListener(
-      'emporium-cart-updated',
-      this.cartUpdatedHandler
-    );
+    window.addEventListener('emporium-cart-updated', this.cartUpdatedHandler);
   }
 
   ngOnInit(): void {
-    // Subscribe after construction so a synchronously replayed category value
-    // is applied before Angular's first template check, avoiding NG0100.
     this.categoriesSubscription = this.catalog.activeCategories$.subscribe({
       next: (categories) => {
         this.collections = categories;
         this.collectionsLoading = false;
         this.collectionsError = false;
+
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Category loading error:', error);
         this.collectionsLoading = false;
         this.collectionsError = true;
+
+        this.cdr.detectChanges();
       },
     });
   }
@@ -112,137 +97,119 @@ private hasLoadedSearchProducts = false;
 
   refreshCartCount(): void {
     try {
-      const cart = JSON.parse(
-        localStorage.getItem('emporium_cart') || '[]'
-      );
+      const cart = JSON.parse(localStorage.getItem('emporium_cart') || '[]');
 
       this.cartCount = Array.isArray(cart)
         ? cart.reduce(
-            (total: number, item: any) =>
-              total + Math.max(0, Number(item.quantity) || 0),
-            0
+            (total: number, item: any) => total + Math.max(0, Number(item.quantity) || 0),
+            0,
           )
         : 0;
-
     } catch {
       this.cartCount = 0;
     }
   }
 
-
   // Open / close search
-async toggleSearch(event: MouseEvent): Promise<void> {
-  event.stopPropagation();
+  async toggleSearch(event: MouseEvent): Promise<void> {
+    event.stopPropagation();
 
-  this.isSearchOpen = !this.isSearchOpen;
+    this.isSearchOpen = !this.isSearchOpen;
 
-  if (this.isSearchOpen && !this.hasLoadedSearchProducts) {
-    await this.loadSearchProducts();
+    if (this.isSearchOpen && !this.hasLoadedSearchProducts) {
+      await this.loadSearchProducts();
+    }
   }
-}
 
-// Load all active products from Firestore
-private async loadSearchProducts(): Promise<void> {
-  this.isSearchLoading = true;
+  // Load all active products from Firestore
+  private async loadSearchProducts(): Promise<void> {
+    this.isSearchLoading = true;
 
-  try {
-    const productsQuery = query(
-      collection(db, 'products'),
-      where('status', '==', 'active')
-    );
+    try {
+      const productsQuery = query(collection(db, 'products'), where('status', '==', 'active'));
 
-    const snapshot = await getDocs(productsQuery);
+      const snapshot = await getDocs(productsQuery);
 
-    this.searchProducts = snapshot.docs.map((productDoc) => {
-      const data = productDoc.data();
+      this.searchProducts = snapshot.docs.map((productDoc) => {
+        const data = productDoc.data();
 
-      const images = Array.isArray(data['images'])
-        ? data['images']
-        : [];
+        const images = Array.isArray(data['images']) ? data['images'] : [];
 
-      const firstImage = images[0];
+        const firstImage = images[0];
 
-      const imageUrl =
-        typeof firstImage === 'string'
-          ? firstImage
-          : firstImage?.url || '';
+        const imageUrl = typeof firstImage === 'string' ? firstImage : firstImage?.url || '';
 
-      return {
-        id: productDoc.id,
-        name: String(data['name'] || 'Untitled Product'),
-        category: String(data['category'] || ''),
-        brand: String(data['brand'] || ''),
-        price: Number(data['price'] ?? 0),
-        customerPrice:
-          data['customerPrice'] != null
-            ? Number(data['customerPrice'])
-            : null,
-        imageUrl
-      };
-    });
+        return {
+          id: productDoc.id,
+          name: String(data['name'] || 'Untitled Product'),
+          category: String(data['category'] || ''),
+          brand: String(data['brand'] || ''),
+          price: Number(data['price'] ?? 0),
+          customerPrice: data['customerPrice'] != null ? Number(data['customerPrice']) : null,
+          imageUrl,
+        };
+      });
 
-    this.hasLoadedSearchProducts = true;
+      this.hasLoadedSearchProducts = true;
 
-    this.filterSearchProducts();
+      this.filterSearchProducts();
+    } catch (error) {
+      console.error('Search products loading failed:', error);
+      this.searchProducts = [];
+      this.filteredSearchProducts = [];
+    } finally {
+      this.isSearchLoading = false;
+    }
+  }
 
-  } catch (error) {
-    console.error('Search products loading failed:', error);
-    this.searchProducts = [];
+  // Filter products
+  filterSearchProducts(): void {
+    const term = this.searchQuery.trim().toLowerCase();
+
+    if (!term) {
+      this.filteredSearchProducts = [];
+      return;
+    }
+
+    this.filteredSearchProducts = this.searchProducts
+      .filter((product) => {
+        return (
+          product.name.toLowerCase().includes(term) ||
+          product.category.toLowerCase().includes(term) ||
+          (product.brand || '').toLowerCase().includes(term)
+        );
+      })
+      .slice(0, 10);
+  }
+
+  // Display price
+  getSearchProductPrice(product: SearchProduct): string {
+    const price = product.customerPrice ?? product.price;
+
+    return price > 0
+      ? new Intl.NumberFormat('en-IN', {
+          style: 'currency',
+          currency: 'INR',
+          maximumFractionDigits: 0,
+        }).format(price)
+      : 'Price unavailable';
+  }
+
+  // Open product detail
+  openSearchProduct(product: SearchProduct): void {
+    this.isSearchOpen = false;
+    this.searchQuery = '';
     this.filteredSearchProducts = [];
 
-  } finally {
-    this.isSearchLoading = false;
+    void this.router.navigate(['/product', product.id]);
   }
-}
 
-// Filter products
-filterSearchProducts(): void {
-  const term = this.searchQuery.trim().toLowerCase();
-
-  if (!term) {
+  // Close search
+  closeSearch(): void {
+    this.isSearchOpen = false;
+    this.searchQuery = '';
     this.filteredSearchProducts = [];
-    return;
   }
-
-  this.filteredSearchProducts = this.searchProducts
-    .filter(product => {
-      return (
-        product.name.toLowerCase().includes(term) ||
-        product.category.toLowerCase().includes(term) ||
-        (product.brand || '').toLowerCase().includes(term)
-      );
-    })
-    .slice(0, 10);
-}
-
-// Display price
-getSearchProductPrice(product: SearchProduct): string {
-  const price = product.customerPrice ?? product.price;
-
-  return price > 0
-    ? new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        maximumFractionDigits: 0
-      }).format(price)
-    : 'Price unavailable';
-}
-
-// Open product detail
-openSearchProduct(product: SearchProduct): void {
-  this.isSearchOpen = false;
-  this.searchQuery = '';
-  this.filteredSearchProducts = [];
-
-  void this.router.navigate(['/product', product.id]);
-}
-
-// Close search
-closeSearch(): void {
-  this.isSearchOpen = false;
-  this.searchQuery = '';
-  this.filteredSearchProducts = [];
-}
 
   // Mobile sidebar
   toggleMobileSidebar(): void {
@@ -320,9 +287,6 @@ closeSearch(): void {
     this.unsubscribeAuth?.();
     this.categoriesSubscription?.unsubscribe();
 
-    window.removeEventListener(
-      'emporium-cart-updated',
-      this.cartUpdatedHandler
-    );
+    window.removeEventListener('emporium-cart-updated', this.cartUpdatedHandler);
   }
 }

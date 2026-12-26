@@ -103,11 +103,14 @@
         <p>Discover the pieces everyone is loving.</p>
       </div>
 
-      <div class="product-tabs" role="tablist" aria-label="Featured products">
-        <button type="button" role="tab" [class.active]="featuredTab === 'new'"
-          [attr.aria-selected]="featuredTab === 'new'" (click)="featuredTab = 'new'">New Arrivals</button>
-        <button type="button" role="tab" [class.active]="featuredTab === 'best'"
-          [attr.aria-selected]="featuredTab === 'best'" (click)="featuredTab = 'best'">Bestsellers</button>
+      <div class="featured-tabs">
+        <button type="button" [class.active]="featuredTab === 'new'" (click)="featuredTab = 'new'">
+          New Arrivals
+        </button>
+
+        <button type="button" [class.active]="featuredTab === 'best'" (click)="featuredTab = 'best'">
+          Bestsellers
+        </button>
       </div>
 
       @if (isLoadingProducts) {
@@ -116,8 +119,7 @@
       <div class="catalogue-message error">{{ productLoadError }}</div>
       } @else {
       <div class="emporium-product-grid">
-        @for (product of (featuredTab === 'new' ? (newArrivals.length ? newArrivals : (trendingProducts.length ?
-        trendingProducts : products)) : bestsellers); track product.id) {
+        @for (product of featuredProducts; track product.id) {
         <article class="emporium-product-card" (click)="router.navigate(['/product', product.id])"
           style="cursor: pointer;">
           <button type="button" class="product-image-button" (click)="openProductListing()"
@@ -136,8 +138,11 @@
           </div>
         </article>
         } @empty {
-        <div class="catalogue-message">{{ featuredTab === 'new' ? 'New arrivals will be featured here soon.' : 'Our
-          bestsellers will be featured here soon.' }}</div>
+        <p class="featured-empty">
+          {{ featuredTab === 'new'
+          ? 'New arrivals will be featured here soon.'
+          : 'Our bestsellers will be featured here soon.' }}
+        </p>
         }
       </div>
       }
@@ -157,7 +162,7 @@
           From the first creative idea to the final finishing touch,
           find inspiration and materials for meaningful creations.
         </p>
-        <a routerLink="/products">Discover the collection</a>
+        <a routerLink="/category">Discover the collection</a>
       </div>
 
       <div class="effect-visual">
@@ -183,42 +188,6 @@
       </div>
     </section>
 
-    <!-- Product carousels for active fixed categories -->
-    @for (category of fixedCategories; track catalog.categoryKey(category)) {
-    @if (getFixedCategoryProducts(category).length) {
-    <section class="fixed-category-products-section"
-      [attr.aria-labelledby]="'fixed-category-' + catalog.categoryKey(category)">
-      <div class="fixed-category-products-heading">
-        <h2 [id]="'fixed-category-' + catalog.categoryKey(category)">{{ category.name }}</h2>
-        <a [routerLink]="['/collections']" [queryParams]="{ category: catalog.categoryKey(category) }">
-          View All <span aria-hidden="true">→</span>
-        </a>
-      </div>
-
-      <div class="fixed-category-products-row" [attr.aria-label]="category.name + ' products'">
-        @for (product of getFixedCategoryProducts(category); track product.id) {
-        <a class="emporium-product-card fixed-category-product-card" [routerLink]="['/product', product.id]">
-          <div class="emporium-product-image">
-            @if (product.images.length) {
-            <img [src]="product.images[0].url" [alt]="product.name" loading="lazy" />
-            } @else {
-            <span>THE EMPORIUM</span>
-            }
-            @if (product.isNewArrival) { <span class="product-ribbon">New Arrival</span> }
-            @else if (product.isBestseller) { <span class="product-ribbon">Bestseller</span> }
-          </div>
-          <div class="emporium-product-info">
-            @if (product.brand) { <small>{{ product.brand }}</small> }
-            <h3>{{ product.name }}</h3>
-            <p>{{ getProductPrice(product) }}</p>
-          </div>
-        </a>
-        }
-      </div>
-    </section>
-    }
-    }
-
     <!-- FIXED CATEGORY PRODUCT SECTIONS -->
     <section class="fixed-category-section" *ngFor="let category of fixedCategories">
 
@@ -233,22 +202,68 @@
         </a>
       </div>
 
+
       <div class="fixed-category-products">
-        <div class="product-card" *ngFor="let product of getFixedCategoryProducts(category)"
-          [routerLink]="['/product', product.id]">
+        <article class="fixed-category-product-card" *ngFor="let product of getFixedCategoryProducts(category)">
 
-          <div class="product-image">
-            <img [src]="product.images?.[0]" [alt]="product.name" loading="lazy">
+          <!-- Product Image -->
+          <div class="emporium-product-image" (click)="router.navigate(['/product', product.id])">
+
+            <img *ngIf="product.images?.length" [src]="product.images[0].url" [alt]="product.name" loading="lazy" />
+
+            <div class="product-image-placeholder" *ngIf="!product.images?.length">
+              THE EMPORIUM
+            </div>
+
+            <span class="product-ribbon" *ngIf="product.isNewArrival">
+              New Arrival
+            </span>
           </div>
 
-          <div class="product-info">
-            <span class="product-brand">{{ product.brand }}</span>
-            <h3>{{ product.name }}</h3>
-            <p>₹{{ product.customerPrice || product.price }}</p>
-          </div>
+          <!-- Product Details -->
+          <div class="emporium-product-info">
 
-        </div>
+            <span class="product-brand">
+              {{ product.brand || product.category }}
+            </span>
+
+            <h3 (click)="router.navigate(['/product', product.id])">
+              {{ product.name }}
+            </h3>
+
+            <p class="fixed-product-price">
+              {{ getProductPrice(product) }}
+            </p>
+
+            <!-- Product Actions -->
+            <div class="fixed-product-actions">
+
+              <button type="button" class="fixed-add-cart" *ngIf="!hasProductVariants(product)"
+                [disabled]="isOutOfStock(product)" (click)="addToCart(product)">
+
+                {{ isOutOfStock(product) ? 'Out of Stock' : 'Add to Cart' }}
+
+              </button>
+
+              <button type="button" class="fixed-select-options" *ngIf="hasProductVariants(product)"
+                (click)="router.navigate(['/product', product.id])">
+
+                Select Options
+
+              </button>
+
+              <button type="button" class="fixed-buy-now" *ngIf="!hasProductVariants(product)"
+                [disabled]="isOutOfStock(product)" (click)="buyNow(product)">
+
+                Buy Now
+
+              </button>
+
+            </div>
+          </div>
+        </article>
       </div>
+
 
     </section>
 
@@ -271,7 +286,9 @@
         </div>
         }
       </div>
-      <a class="text-link" routerLink="/products">Explore Noor Gallery →</a>
+      <a class="text-link" routerLink="/noor-gallery">
+        Explore Noor Gallery →
+      </a>
     </section>
 
     <!-- Contact information and enquiry form -->
@@ -287,15 +304,165 @@
     <!-- Prism-inspired footer -->
     <footer class="main-footer emporium-footer">
       <div class="footer-column">
-        <h3>INFORMATION</h3><a href="#about">About Us</a>
+        <h3>INFORMATION</h3><a href="javascript:void(0)" (click)="openTerms()">
+          Terms &amp; Conditions
+        </a>
+
+        <!-- Terms & Conditions Popup -->
+        <div class="policy-overlay" *ngIf="showTerms" (click)="closeTerms()">
+          <div class="policy-modal terms-modal" (click)="$event.stopPropagation()">
+
+            <button class="policy-close" (click)="closeTerms()">×</button>
+
+            <h2>Terms &amp; Conditions</h2>
+
+            <div class="terms-content">
+
+              <p>
+                Welcome to THE EMPORIUM. By accessing or purchasing from our website,
+                you agree to the following terms and conditions.
+              </p>
+
+              <h3>1. Products &amp; Services</h3>
+              <p>THE EMPORIUM operates through two specialised brands:</p>
+              <ul>
+                <li>🧶 SR MAKES FLUFF: Craft supplies, pipe cleaners and raw materials.</li>
+                <li>💐 NOOR GALLERY: Handmade bouquets and customised floral creations.</li>
+              </ul>
+
+              <h3>2. Orders &amp; Payments</h3>
+              <ul>
+                <li>Both Cash on Delivery (COD) and Prepaid payment options are available.</li>
+                <li>Prepaid orders are confirmed after successful full payment.</li>
+                <li>COD orders are confirmed only after payment of a ₹200 non-refundable security deposit.</li>
+                <li>The ₹200 security deposit will be adjusted against the total order amount.</li>
+                <li>Orders will be processed only after confirmation of the required payment.</li>
+              </ul>
+
+              <h3>3. Shipping &amp; Delivery</h3>
+              <ul>
+                <li>Delivery timelines may vary depending on location and product availability.</li>
+                <li>Shipping charges, if applicable, will be communicated during checkout.</li>
+                <li>Delays caused by courier services or unforeseen circumstances are beyond our direct control.</li>
+              </ul>
+
+              <h3>4. Returns, Refunds &amp; Order Timeline 📦</h3>
+              <ul>
+                <li>No exchange or refund on ready-made products.</li>
+                <li>Readymade orders must be placed at least 7 days before the required delivery date.</li>
+                <li>Customised orders are non-refundable once production begins.</li>
+                <li>Damaged or incorrect products must be reported within 48 hours of delivery with clear photos.</li>
+                <li>Raw Materials: Exchange is available, subject to product condition and approval only after providing
+                  the unboxing video.</li>
+              </ul>
+
+              <h3>5. Product Information</h3>
+              <ul>
+                <li>Slight variations in colour, appearance and handmade finishing may occur.</li>
+                <li>Product images are for representation; actual products may have minor differences.</li>
+              </ul>
+
+              <h3>6. Intellectual Property</h3>
+              <p>
+                All website content, photographs, designs, logos and branding belong
+                to THE EMPORIUM or their respective owners. Reproduction without
+                permission is prohibited.
+              </p>
+
+              <h3>7. Privacy</h3>
+              <p>
+                Customer information is used only for order processing, communication
+                and delivery, in accordance with our Privacy Policy.
+              </p>
+
+              <h3>8. Changes to Terms</h3>
+              <p>
+                THE EMPORIUM reserves the right to update these terms whenever
+                necessary. Updated terms will be published on this website.
+              </p>
+
+              <h3>9. Contact Us</h3>
+              <p>
+                For questions or assistance regarding these terms, please contact us
+                through our official website contact details.
+              </p>
+
+              <p class="terms-thankyou">
+                Thank you for choosing THE EMPORIUM. 🤍
+              </p>
+
+            </div>
+          </div>
+        </div>
         <button type="button" class="footer-text-button" (click)="openContactModal()">Contact Us</button>
-        <a routerLink="/products">Shop</a>
+        <a routerLink="/collections">Shop</a>
       </div>
       <div class="footer-column">
         <h3>CUSTOMER SERVICE</h3>
-        <button type="button" class="footer-text-button" (click)="openContactModal()">Contact Support</button>
-        <a routerLink="/orders">Track Order</a><a href="#contact">Shipping Information</a><a href="#contact">Returns
-          &amp; Refunds</a>
+        <a routerLink="/orders">Track Order</a>
+
+        <a href="javascript:void(0)" (click)="openShippingPolicy()">
+          Shipping Information
+        </a>
+
+        <!-- Shipping Policy Popup -->
+        <div class="policy-overlay" *ngIf="showShippingPolicy" (click)="closeShippingPolicy()">
+          <div class="policy-modal" (click)="$event.stopPropagation()">
+
+            <button class="policy-close" (click)="closeShippingPolicy()">×</button>
+
+            <h2>Shipping Charges / Policy</h2>
+
+            <div class="policy-content">
+              <p><strong>Prepaid Orders:</strong> ₹150 shipping charge.</p>
+
+              <p>
+                <strong>COD Orders:</strong> ₹180 shipping charge + ₹200
+                non-refundable security deposit for order confirmation (WhatsApp Us).
+              </p>
+
+              <p>Orders are dispatched after payment confirmation.</p>
+
+              <p>
+                Delivery time depends on the customer's location and courier service.
+              </p>
+
+              <p>Tracking details will be shared once the order is dispatched.</p>
+
+              <p>Customers must provide accurate delivery details.</p>
+            </div>
+
+          </div>
+        </div><a href="javascript:void(0)" (click)="openReturnPolicy()">
+          Returns &amp; Refunds
+        </a>
+
+        <!-- Return & Refund Policy Popup -->
+        <div class="policy-overlay" *ngIf="showReturnPolicy" (click)="closeReturnPolicy()">
+          <div class="policy-modal" (click)="$event.stopPropagation()">
+
+            <button class="policy-close" (click)="closeReturnPolicy()">×</button>
+
+            <h2>Return &amp; Refund Policy</h2>
+
+            <div class="policy-content">
+              <p>
+                <strong>1.</strong> Returns and exchanges are subject to our Return &amp; Refund Policy.
+              </p>
+
+              <p>
+                <strong>2.</strong> Damaged or incorrect products must be reported
+                with clear photographs within 48 hours of delivery.
+              </p>
+
+              <p>
+                <strong>3.</strong> Customised and personalised products may not be
+                eligible for returns unless damaged or incorrectly delivered.
+              </p>
+            </div>
+
+          </div>
+        </div>
       </div>
       <div class="footer-newsletter">
         <h3>STAY INSPIRED</h3>
@@ -314,65 +481,65 @@
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 THE EMPORIUM. All Rights Reserved.
-          <a class="footer-credit" [href]="supportContact.website" target="_blank" rel="noopener noreferrer">Crafted by
-            rKind Labs</a>
+        <span>
+          © 2026 THE EMPORIUM. All Rights Reserved.
+
+          <a class="footer-credit" href="https://rkindlabs.in" target="_blank" rel="noopener noreferrer">
+            Crafted by rKind Labs
+          </a>
         </span>
+
         <a href="#home">Back to top ↑</a>
       </div>
-    </footer>
 
-    @if (isContactModalOpen) {
-    <div class="contact-modal-backdrop" (click)="onContactModalBackdropClick($event)">
-      <section class="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title"
-        aria-describedby="contact-modal-subtitle" (click)="$event.stopPropagation()">
-        <header class="contact-modal-header">
-          <div>
-            <span class="contact-modal-eyebrow">{{ supportContact.tagline }}</span>
-            <h2 id="contact-modal-title">Contact {{ supportContact.name }}</h2>
-            <p id="contact-modal-subtitle">Need assistance with your store?</p>
+      @if (isContactModalOpen) {
+      <div class="contact-modal-backdrop" (click)="onContactModalBackdropClick($event)">
+        <section class="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title"
+          aria-describedby="contact-modal-subtitle" (click)="$event.stopPropagation()">
+          <header class="contact-modal-header">
+            <div>
+              <span class="contact-modal-eyebrow">{{ supportContact.tagline }}</span>
+              <h2 id="contact-modal-title">Contact {{ supportContact.name }}</h2>
+              <p id="contact-modal-subtitle">Need assistance with your store?</p>
+            </div>
+            <button #contactModalClose type="button" class="contact-modal-close" (click)="closeContactModal()"
+              aria-label="Close contact dialog">×</button>
+          </header>
+          <div class="contact-modal-options">
+            @if (supportContact.email) {
+            <a class="contact-modal-option" [href]="'mailto:' + supportContact.email">
+              <span aria-hidden="true">✉</span><span><small>Email</small><strong>{{ supportContact.email
+                  }}</strong></span>
+            </a>
+            } @else {
+            <div class="contact-modal-option contact-modal-option-muted"><span
+                aria-hidden="true">✉</span><span><small>Email</small><strong>Details to be added</strong></span></div>
+            }
+
+            @if (supportContact.phone) {
+            <a class="contact-modal-option" [href]="'tel:' + supportContact.phone">
+              <span aria-hidden="true">☎</span><span><small>Phone</small><strong>{{ supportContact.phone
+                  }}</strong></span>
+            </a>
+            } @else {
+            <div class="contact-modal-option contact-modal-option-muted"><span
+                aria-hidden="true">☎</span><span><small>Phone</small><strong>Details to be added</strong></span></div>
+            }
+
+            @if (supportWhatsAppUrl) {
+            <a class="contact-modal-option" [href]="supportWhatsAppUrl" target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>{{ supportContact.whatsapp
+                  }}</strong></span>
+            </a>
+            } @else {
+            <div class="contact-modal-option contact-modal-option-muted"><span
+                aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>Details to be added</strong></span>
+            </div>
+            }
           </div>
-          <button #contactModalClose type="button" class="contact-modal-close" (click)="closeContactModal()"
-            aria-label="Close contact dialog">×</button>
-        </header>
-        <div class="contact-modal-options">
-          @if (supportContact.email) {
-          <a class="contact-modal-option" [href]="'mailto:' + supportContact.email">
-            <span aria-hidden="true">✉</span><span><small>Email</small><strong>{{ supportContact.email
-                }}</strong></span>
-          </a>
-          } @else {
-          <div class="contact-modal-option contact-modal-option-muted"><span
-              aria-hidden="true">✉</span><span><small>Email</small><strong>Details to be added</strong></span></div>
-          }
-
-          @if (supportContact.phone) {
-          <a class="contact-modal-option" [href]="'tel:' + supportContact.phone">
-            <span aria-hidden="true">☎</span><span><small>Phone</small><strong>{{ supportContact.phone
-                }}</strong></span>
-          </a>
-          } @else {
-          <div class="contact-modal-option contact-modal-option-muted"><span
-              aria-hidden="true">☎</span><span><small>Phone</small><strong>Details to be added</strong></span></div>
-          }
-
-          @if (supportWhatsAppUrl) {
-          <a class="contact-modal-option" [href]="supportWhatsAppUrl" target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>{{ supportContact.whatsapp
-                }}</strong></span>
-          </a>
-          } @else {
-          <div class="contact-modal-option contact-modal-option-muted"><span
-              aria-hidden="true">◉</span><span><small>WhatsApp</small><strong>Details to be added</strong></span></div>
-          }
-
-          <a class="contact-modal-option" [href]="supportContact.website" target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">↗</span><span><small>Website</small><strong>{{ supportContact.website
-                }}</strong></span>
-          </a>
-        </div>
-      </section>
-    </div>
-    }
+        </section>
+      </div>
+      }
+    </footer>
   </main>
 </div>
