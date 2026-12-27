@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -24,7 +24,10 @@ import { auth, db } from '../../../core/services/firebase';
   styleUrl: './login.scss',
 })
 export class LoginComponent {
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private cdr: ChangeDetectorRef,
+  ) {}
 
   email = '';
   password = '';
@@ -106,6 +109,7 @@ export class LoginComponent {
       }
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 
@@ -193,6 +197,7 @@ export class LoginComponent {
       }
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 }

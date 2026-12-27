@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -17,7 +17,10 @@ import { auth, db } from '../../../core/services/firebase';
   styleUrl: './register.scss',
 })
 export class Register {
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private cdr: ChangeDetectorRef,
+  ) {}
 
   // Registration steps
   currentStep = 1;
@@ -167,6 +170,7 @@ export class Register {
       this.handleError(error);
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 
