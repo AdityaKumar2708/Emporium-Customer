@@ -710,9 +710,9 @@ export class Dashboard implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  getCartQuantity(productId: string): number {
+  getCartQuantity(product: StoreProduct): number {
     const item = this.getCartItems().find(
-      (item) => item.productId === productId && !item.variantId,
+      (item) => item.productId === product.id && !item.variantId,
     );
 
     return item?.quantity || 0;
@@ -980,5 +980,9 @@ export class Dashboard implements OnInit, OnDestroy {
 
   closeTerms(): void {
     this.showTerms = false;
+  }
+
+  navigateToProduct(product: any): void {
+    this.router.navigate(['/product', product.id]);
   }
 }

@@ -180,6 +180,11 @@ export class LoginComponent {
             this.errorMessage = 'Network error. Please try again.';
             break;
 
+          case 'auth/unauthorized-domain':
+            this.errorMessage =
+              'Google sign-in isn’t available on this address. Please use email and password.';
+            break;
+
           default:
             this.errorMessage = 'Google login failed. Please try again.';
         }

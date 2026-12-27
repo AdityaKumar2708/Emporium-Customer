@@ -1,12 +1,7 @@
 import { CommonModule, Location } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  collection,
-  onSnapshot,
-  query,
-  where
-} from 'firebase/firestore';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
 import { auth, db } from '../../core/services/firebase';
@@ -89,13 +84,13 @@ interface CustomerOrder {
   returnRequest?: OrderReturnRequest;
 
   cancellationRequest?: {
-  status?: string;
-  reason?: string;
-  adminComment?: string;
-  requestedAt?: any;
-  reviewedAt?: any;
-  reviewedBy?: string;
-};
+    status?: string;
+    reason?: string;
+    adminComment?: string;
+    requestedAt?: any;
+    reviewedAt?: any;
+    reviewedBy?: string;
+  };
 }
 
 @Component({
@@ -135,6 +130,7 @@ export class Orders implements OnInit, OnDestroy {
       if (user) {
         console.log('Customer logged in:', user.uid);
         this.loadOrders();
+        this.loadMyReviews(user.uid);
       } else {
         this.loading = false;
         this.errorMessage = 'Please login to view your orders.';
@@ -163,49 +159,53 @@ export class Orders implements OnInit, OnDestroy {
       const ordersQuery = query(ordersRef, where('userId', '==', user.uid));
 
       this.ordersUnsubscribe?.();
-      this.ordersUnsubscribe = onSnapshot(ordersQuery, (snapshot) => {
-      this.orders = snapshot.docs.map((orderDoc) => {
-        const data = orderDoc.data();
+      this.ordersUnsubscribe = onSnapshot(
+        ordersQuery,
+        (snapshot) => {
+          this.orders = snapshot.docs.map((orderDoc) => {
+            const data = orderDoc.data();
 
-        const shippingData = data['shipping'] || {};
+            const shippingData = data['shipping'] || {};
 
-        return {
-          id: orderDoc.id,
-          userId: data['userId'],
-          items: Array.isArray(data['items']) ? data['items'] : [],
-          address: data['address'] || ({} as OrderAddress),
-          subtotal: Number(data['subtotal'] || 0),
-          deliveryCharge: Number(data['deliveryCharge'] || 0),
-          total: Number(data['total'] || 0),
-          paymentStatus: data['paymentStatus'] || 'pending',
-          orderStatus: data['orderStatus'] || 'processing',
-          razorpayPaymentId: data['razorpayPaymentId'] || '',
-          createdAt: data['createdAt'],
-          paidAt: data['paidAt'],
+            return {
+              id: orderDoc.id,
+              userId: data['userId'],
+              items: Array.isArray(data['items']) ? data['items'] : [],
+              address: data['address'] || ({} as OrderAddress),
+              subtotal: Number(data['subtotal'] || 0),
+              deliveryCharge: Number(data['deliveryCharge'] || 0),
+              total: Number(data['total'] || 0),
+              paymentStatus: data['paymentStatus'] || 'pending',
+              orderStatus: data['orderStatus'] || 'processing',
+              razorpayPaymentId: data['razorpayPaymentId'] || '',
+              createdAt: data['createdAt'],
+              paidAt: data['paidAt'],
 
-          deliveredAt: data['deliveredAt'] || null,
-          cancellation: data['cancellation'] || null,
-          cancellationRequest: data['cancellationRequest'] || null,
-          returnRequest: data['returnRequest'] || null,
+              deliveredAt: data['deliveredAt'] || null,
+              cancellation: data['cancellation'] || null,
+              cancellationRequest: data['cancellationRequest'] || null,
+              returnRequest: data['returnRequest'] || null,
 
-          shipping: {
-            ...shippingData,
-            trackingNumber: shippingData['trackingNumber'] || shippingData['awbNumber'] || '',
-            estimatedDelivery: shippingData['estimatedDelivery'] || '',
-          },
-        } as CustomerOrder;
-      });
+              shipping: {
+                ...shippingData,
+                trackingNumber: shippingData['trackingNumber'] || shippingData['awbNumber'] || '',
+                estimatedDelivery: shippingData['estimatedDelivery'] || '',
+              },
+            } as CustomerOrder;
+          });
 
-      this.orders.sort((a, b) => {
-        return this.getTimestamp(b.createdAt) - this.getTimestamp(a.createdAt);
-      });
-      this.loading = false;
-      this.cdr.detectChanges();
-      }, (error: any) => {
-        this.errorMessage = `${error?.code || 'Unknown error'}: ${error?.message || 'Unable to load orders'}`;
-        this.loading = false;
-        this.cdr.detectChanges();
-      });
+          this.orders.sort((a, b) => {
+            return this.getTimestamp(b.createdAt) - this.getTimestamp(a.createdAt);
+          });
+          this.loading = false;
+          this.cdr.detectChanges();
+        },
+        (error: any) => {
+          this.errorMessage = `${error?.code || 'Unknown error'}: ${error?.message || 'Unable to load orders'}`;
+          this.loading = false;
+          this.cdr.detectChanges();
+        },
+      );
     } catch (error: any) {
       console.error('ORDERS ERROR:', error);
       console.error('ERROR CODE:', error?.code);
@@ -255,7 +255,13 @@ export class Orders implements OnInit, OnDestroy {
 
   cancelReasons = ['Changed my mind', 'Ordered by mistake', 'Delivery taking too long', 'Other'];
 
-  returnReasons = ['Received a damaged item', 'Wrong item delivered', 'Item is defective', 'Item does not match the description', 'Other'];
+  returnReasons = [
+    'Received a damaged item',
+    'Wrong item delivered',
+    'Item is defective',
+    'Item does not match the description',
+    'Other',
+  ];
 
   private normalizeStatus(status: string): string {
     return String(status || '')
@@ -264,19 +270,13 @@ export class Orders implements OnInit, OnDestroy {
   }
 
   canCancelOrder(order: CustomerOrder): boolean {
-  const cancellationStatus = String(
-  order.cancellationRequest?.status || ''
-).toLowerCase();
+    const cancellationStatus = String(order.cancellationRequest?.status || '').toLowerCase();
 
-  if (
-    ['processing', 'pending', 'requested', 'accepted'].includes(
-      cancellationStatus
-    )
-  ) {
-    return false;
-  }
+    if (['processing', 'pending', 'requested', 'accepted'].includes(cancellationStatus)) {
+      return false;
+    }
 
-  const status = this.normalizeStatus(order.orderStatus);
+    const status = this.normalizeStatus(order.orderStatus);
 
     const blockedStatuses = [
       'cancelled',
@@ -289,7 +289,8 @@ export class Orders implements OnInit, OnDestroy {
     ];
 
     const courierStatus = this.normalizeStatus(order.shipping?.shippingStatus || '');
-    if (['picked_up', 'in_transit', 'out_for_delivery', 'delivered'].includes(courierStatus)) return false;
+    if (['picked_up', 'in_transit', 'out_for_delivery', 'delivered'].includes(courierStatus))
+      return false;
 
     if (blockedStatuses.includes(status)) {
       return false;
@@ -375,7 +376,9 @@ export class Orders implements OnInit, OnDestroy {
       console.error('ERROR DETAILS:', error?.details);
 
       if (error?.code === 'functions/already-exists') {
-        alert('Cancellation request is already being processed. The app will show the confirmed shipment status once Shipmozo reports it.');
+        alert(
+          'Cancellation request is already being processed. The app will show the confirmed shipment status once Shipmozo reports it.',
+        );
         return;
       }
 
@@ -421,15 +424,15 @@ export class Orders implements OnInit, OnDestroy {
   }
 
   // Check if a return / exchange request already exists
-hasReturnRequest(order: CustomerOrder): boolean {
-  const status = String(order.returnRequest?.status || '')
-    .trim()
-    .toLowerCase();
+  hasReturnRequest(order: CustomerOrder): boolean {
+    const status = String(order.returnRequest?.status || '')
+      .trim()
+      .toLowerCase();
 
-  // Any existing request blocks another submission,
-  // including pending, accepted, rejected, and completed.
-  return status.length > 0;
-}
+    // Any existing request blocks another submission,
+    // including pending, accepted, rejected, and completed.
+    return status.length > 0;
+  }
 
   // Cancel order
   async cancelOrder(order: CustomerOrder): Promise<void> {
@@ -468,14 +471,14 @@ hasReturnRequest(order: CustomerOrder): boolean {
       this.cdr.detectChanges();
 
       const callable = httpsCallable<
-  { razorpayOrderId: string; reason: string },
-  { success: boolean; message: string; refundStatus?: string; shipmentCancelled?: boolean }
->(this.cancellationFunctions, 'customerCancelOrder');
+        { razorpayOrderId: string; reason: string },
+        { success: boolean; message: string; refundStatus?: string; shipmentCancelled?: boolean }
+      >(this.cancellationFunctions, 'customerCancelOrder');
 
-const result = await callable({
-  razorpayOrderId: order.id,
-  reason,
-});
+      const result = await callable({
+        razorpayOrderId: order.id,
+        reason,
+      });
 
       alert(result.data.message || 'Order cancellation request processed.');
 
@@ -519,7 +522,10 @@ const result = await callable({
     const order = this.selectedReturnOrder;
     const reason = this.selectedReturnReason;
     const type = this.selectedReturnType;
-    if (!order || !reason) { alert('Please select a reason.'); return; }
+    if (!order || !reason) {
+      alert('Please select a reason.');
+      return;
+    }
     try {
       this.returnSubmitting = true;
       this.cdr.detectChanges();
@@ -652,11 +658,7 @@ const result = await callable({
     if (!value) return 'Date unavailable';
 
     // Handle Firestore Timestamp, Date, or an ETA date string.
-    const date = value?.toDate
-      ? value.toDate()
-      : value instanceof Date
-        ? value
-        : new Date(value);
+    const date = value?.toDate ? value.toDate() : value instanceof Date ? value : new Date(value);
 
     if (isNaN(date.getTime())) {
       // If Shipmozo returns a human-readable ETA string, display it as received.
@@ -667,7 +669,7 @@ const result = await callable({
       day: '2-digit',
       month: 'short',
       year: 'numeric',
-      weekday: 'long'
+      weekday: 'long',
     });
   }
 
@@ -692,6 +694,7 @@ const result = await callable({
   ngOnDestroy(): void {
     this.authUnsubscribe?.();
     this.ordersUnsubscribe?.();
+    this.reviewsUnsubscribe?.();
   }
 
   trackShipment(order: CustomerOrder): void {
@@ -732,5 +735,53 @@ const result = await callable({
 
   trackByOrderId(index: number, order: CustomerOrder): string {
     return order.id;
+  }
+
+  private reviewsUnsubscribe?: Unsubscribe;
+  myRatings: Record<string, number> = {};
+  reviewTarget: { orderId: string; productId: string; name: string } | null = null;
+  reviewRating = 0;
+  reviewComment = '';
+  reviewSubmitting = false;
+
+  private loadMyReviews(uid: string): void {
+    this.reviewsUnsubscribe?.();
+    this.reviewsUnsubscribe = onSnapshot(
+      query(collection(db, 'reviews'), where('userId', '==', uid)),
+      (snapshot) => {
+        this.myRatings = {};
+        snapshot.docs.forEach((d) => (this.myRatings[d.id] = Number(d.data()['rating'])));
+        this.cdr.detectChanges();
+      },
+      (error) => console.error('REVIEWS ERROR:', error),
+    );
+  }
+
+  openReview(order: CustomerOrder, item: OrderItem, rating: number): void {
+    this.reviewTarget = { orderId: order.id, productId: item.productId, name: item.name };
+    this.reviewRating = rating;
+    this.reviewComment = '';
+  }
+
+  async submitReview(): Promise<void> {
+    if (!this.reviewTarget || !this.reviewRating) return;
+    this.reviewSubmitting = true;
+    try {
+      await httpsCallable(
+        this.cancellationFunctions,
+        'submitProductReview',
+      )({
+        orderId: this.reviewTarget.orderId,
+        productId: this.reviewTarget.productId,
+        rating: this.reviewRating,
+        comment: this.reviewComment,
+      });
+      this.reviewTarget = null;
+    } catch (error: any) {
+      alert(error?.message || 'Unable to submit review.');
+    } finally {
+      this.reviewSubmitting = false;
+      this.cdr.detectChanges();
+    }
   }
 }

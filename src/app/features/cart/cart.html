@@ -164,10 +164,12 @@
       </p>
 
       <button type="button" class="buy-all-btn" (click)="buyAll()" [disabled]="isCartEmpty">
-
         Proceed to Checkout
         <span>→</span>
+      </button>
 
+      <button type="button" class="cart-whatsapp-btn" (click)="enquireOnWhatsApp()">
+        Enquire about COD on WhatsApp
       </button>
 
       <div class="secure-checkout">

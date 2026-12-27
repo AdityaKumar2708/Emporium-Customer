@@ -295,13 +295,15 @@
 
   .top-navbar.mobile-menu-open {
     z-index: 1200;
+    left: auto;
+    /* shrink to fit, stay on the right */
+    right: 10px;
+    padding: 0 8px;
+    gap: 6px;
 
-    .navbar-brand {
-      display: none;
-    }
-
-    .navbar-actions>.icon-button:not(.cart-button),
-    .navbar-actions .account-menu {
+    .navbar-brand,
+    .store-search,
+    .account-menu {
       display: none;
     }
 
@@ -313,10 +315,6 @@
       .close-icon {
         display: block;
       }
-    }
-
-    .navbar-actions {
-      margin-left: auto;
     }
   }
 
@@ -652,5 +650,78 @@
 
   .search-results {
     max-height: 65vh;
+  }
+}
+
+@media (max-width: 768px) {
+
+  /* bar glides between full and small */
+  .top-navbar {
+    transition: left 0.3s ease, padding 0.3s ease, gap 0.3s ease;
+  }
+
+  .top-navbar.mobile-menu-open {
+    left: calc(100% - 112px);
+    /* replaces left: auto, which can't animate */
+  }
+
+  /* brand, search and account fade back in after the bar widens */
+  .navbar-brand,
+  .store-search,
+  .account-menu {
+    white-space: nowrap;
+    animation: navFadeIn 0.2s ease 0.2s backwards;
+  }
+
+  .top-navbar .close-icon {
+    animation: closeIconIn 0.3s ease;
+  }
+
+  /* dark background fades instead of popping */
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+
+  .sidebar-overlay.show {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .sidebar {
+    transition: transform 0.3s ease;
+  }
+}
+
+@keyframes navFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes closeIconIn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .top-navbar,
+  .sidebar,
+  .sidebar-overlay,
+  .navbar-brand,
+  .store-search,
+  .account-menu,
+  .close-icon {
+    transition: none !important;
+    animation: none !important;
   }
 }

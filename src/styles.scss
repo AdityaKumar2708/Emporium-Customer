@@ -12,3 +12,22 @@ body {
 *::after {
   box-sizing: border-box;
 }
+
+button.communication-toggle,
+.communication-toggle {
+  background-color: #285640 !important;
+  background: #285640 !important;
+  color: #fff !important;
+  border: 1px solid #285640 !important;
+  border-radius: 50% !important;
+  box-shadow: 0 4px 12px rgba(38, 59, 50, 0.22) !important;
+}
+
+button.communication-toggle .chat-icon {
+  color: #fff !important;
+  fill: #fff !important;
+}
+
+button.communication-toggle:hover {
+  background-color: #214832 !important;
+}

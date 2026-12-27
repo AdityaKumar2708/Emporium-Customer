@@ -84,6 +84,17 @@
             <p *ngIf="item.variantName">{{ item.variantName }}</p>
 
             <span>Qty: {{ item.quantity }}</span>
+
+            <div class="item-rating" *ngIf="isDelivered(order)">
+              <ng-container *ngIf="myRatings[order.id + '_' + item.productId] as given; else rateNow">
+                <small>You rated this {{ given }} ★</small>
+              </ng-container>
+              <ng-template #rateNow>
+                <small>Rate this product</small>
+                <button type="button" class="star" *ngFor="let s of [1, 2, 3, 4, 5]"
+                  [attr.aria-label]="'Rate ' + s + ' out of 5'" (click)="openReview(order, item, s)">★</button>
+              </ng-template>
+            </div>
           </div>
 
           <strong class="product-price">
@@ -94,8 +105,12 @@
 
       </div>
 
+      <div class="delivered-banner" *ngIf="isDelivered(order)">
+        ✓ Delivered<span *ngIf="order.deliveredAt"> on {{ formatDate(order.deliveredAt) }}</span>
+      </div>
+
       <!-- Shipping Tracking -->
-      <section class="tracking-section" *ngIf="hasTracking(order)">
+      <section class="tracking-section" *ngIf="hasTracking(order) && !isDelivered(order)">
 
         <div class="tracking-heading">
           <div class="tracking-icon">
@@ -151,14 +166,15 @@
       </section>
 
       <!-- Expected Delivery -->
-      <div class="expected-delivery" *ngIf="order.paymentStatus === 'paid' && order.shipping?.estimatedDelivery">
+      <div class="expected-delivery"
+        *ngIf="order.paymentStatus === 'paid' && order.shipping?.estimatedDelivery && !isDelivered(order)">
         <i class="bi bi-calendar-check"></i>
         <span>Arriving on <strong>{{ formatExpectedDelivery(order.shipping?.estimatedDelivery || '') }}</strong></span>
       </div>
 
       <!-- Awaiting Dispatch -->
-      <div class="awaiting-dispatch" *ngIf="order.paymentStatus === 'paid' && !hasTracking(order)">
-
+      <div class="awaiting-dispatch"
+        *ngIf="order.paymentStatus === 'paid' && !hasTracking(order) && !isDelivered(order)">
         <i class="bi bi-box-seam"></i>
         <span>Your order is being prepared for dispatch.</span>
 
@@ -264,10 +280,13 @@
 
               <p *ngIf="order.returnRequest?.reverseShipmentStatus">
                 Reverse pickup: {{ order.returnRequest?.reverseShipmentStatus | titlecase }}
-                <span *ngIf="order.returnRequest?.reverseCourierName"> · {{ order.returnRequest?.reverseCourierName }}</span>
-                <span *ngIf="order.returnRequest?.reverseAwbNumber"> · AWB {{ order.returnRequest?.reverseAwbNumber }}</span>
+                <span *ngIf="order.returnRequest?.reverseCourierName"> · {{ order.returnRequest?.reverseCourierName
+                  }}</span>
+                <span *ngIf="order.returnRequest?.reverseAwbNumber"> · AWB {{ order.returnRequest?.reverseAwbNumber
+                  }}</span>
               </p>
-              <a *ngIf="order.returnRequest?.reverseTrackingUrl" [href]="order.returnRequest?.reverseTrackingUrl" target="_blank" rel="noopener noreferrer">Track return pickup</a>
+              <a *ngIf="order.returnRequest?.reverseTrackingUrl" [href]="order.returnRequest?.reverseTrackingUrl"
+                target="_blank" rel="noopener noreferrer">Track return pickup</a>
 
             </div>
 
@@ -337,11 +356,13 @@
         <h2>Why are you requesting this?</h2>
         <p>Order #{{ selectedReturnOrder?.id }}</p>
       </div>
-      <button type="button" class="modal-close-btn" [disabled]="returnSubmitting" (click)="closeReturnModal()">&times;</button>
+      <button type="button" class="modal-close-btn" [disabled]="returnSubmitting"
+        (click)="closeReturnModal()">&times;</button>
     </div>
     <div class="cancel-modal-body">
       <label class="reason-option" *ngFor="let reason of returnReasons">
-        <input type="radio" name="returnReason" [value]="reason" [(ngModel)]="selectedReturnReason" [disabled]="returnSubmitting">
+        <input type="radio" name="returnReason" [value]="reason" [(ngModel)]="selectedReturnReason"
+          [disabled]="returnSubmitting">
         <span class="radio-custom"></span>
         <span class="reason-text">{{ reason }}</span>
       </label>
@@ -419,6 +440,22 @@
 
       </button>
 
+    </div>
+
+    <div class="review-overlay" *ngIf="reviewTarget">
+      <div class="review-box">
+        <h2>Rate {{ reviewTarget.name }}</h2>
+        <button type="button" class="star" *ngFor="let s of [1, 2, 3, 4, 5]" [class.on]="s <= reviewRating"
+          [attr.aria-label]="s + ' stars'" (click)="reviewRating = s">★</button>
+        <textarea [(ngModel)]="reviewComment" maxlength="500" rows="4"
+          placeholder="Share your experience (optional)"></textarea>
+        <div class="review-actions">
+          <button type="button" (click)="reviewTarget = null" [disabled]="reviewSubmitting">Cancel</button>
+          <button type="button" class="primary" (click)="submitReview()" [disabled]="reviewSubmitting">
+            {{ reviewSubmitting ? 'Submitting...' : 'Submit review' }}
+          </button>
+        </div>
+      </div>
     </div>
 
   </div>

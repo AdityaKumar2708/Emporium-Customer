@@ -1,20 +1,7 @@
-
 import { CommonModule, Location } from '@angular/common';
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  ChangeDetectorRef
-} from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  where
-} from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 
 import { db } from '../../core/services/firebase';
 import { formatCustomerPrice, getCustomerFacingPrice } from '../../core/utils/pricing';
@@ -46,6 +33,13 @@ interface ProductVariant {
   length?: number | null;
   width?: number | null;
   height?: number | null;
+}
+
+interface ProductReview {
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt?: any;
 }
 
 interface Product {
@@ -82,6 +76,11 @@ interface Product {
 export class ProductDetail implements OnInit, OnDestroy {
   product: Product | null = null;
   relatedProducts: Product[] = [];
+
+  // Product Ratings & Reviews
+  reviews: ProductReview[] = [];
+  averageRating = 0;
+  totalReviews = 0;
 
   defaultAddress: any = null;
   expectedDeliveryDate = '';
@@ -258,6 +257,8 @@ export class ProductDetail implements OnInit, OnDestroy {
       this.product = this.mapProduct(snapshot.id, data);
 
       this.selectedImage = this.product.images[0]?.url || '';
+
+      await this.loadProductReviews(this.product.id);
 
       if (this.product.hasVariants && this.product.variants.length > 0) {
         this.selectedVariant =
@@ -730,5 +731,54 @@ export class ProductDetail implements OnInit, OnDestroy {
 
   openProduct(product: Product): void {
     void this.router.navigate(['/product', product.id]);
+  }
+
+  // --------------------------------
+  // Product Ratings & Reviews
+  // --------------------------------
+
+  private async loadProductReviews(productId: string): Promise<void> {
+    this.reviews = [];
+    this.averageRating = 0;
+    this.totalReviews = 0;
+
+    try {
+      const reviewsRef = collection(db, 'productReviews', productId, 'reviews');
+
+      const snapshot = await getDocs(reviewsRef);
+
+      this.reviews = snapshot.docs
+        .map((reviewDoc) => {
+          const data = reviewDoc.data();
+          return {
+            userName: String(data['userName'] || 'Customer'),
+            rating: Number(data['rating'] || 0),
+            comment: String(data['comment'] || ''),
+            createdAt: data['createdAt'] || null,
+          };
+        })
+        .filter((review) => review.rating >= 1 && review.rating <= 5);
+
+      this.totalReviews = this.reviews.length;
+
+      if (this.totalReviews > 0) {
+        const totalStars = this.reviews.reduce((sum, review) => sum + review.rating, 0);
+
+        this.averageRating = Number((totalStars / this.totalReviews).toFixed(1));
+      }
+    } catch (error) {
+      console.error('Product reviews loading error:', error);
+      this.reviews = [];
+      this.averageRating = 0;
+      this.totalReviews = 0;
+    }
+
+    if (!this.destroyed) {
+      this.cdr.detectChanges();
+    }
+  }
+
+  getStarCount(star: number): number {
+    return this.reviews.filter((r) => Math.round(Number(r.rating)) === star).length;
   }
 }

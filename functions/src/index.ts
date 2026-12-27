@@ -4,6 +4,7 @@ import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { defineSecret } from 'firebase-functions/params';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import Razorpay from 'razorpay';
 import * as crypto from 'crypto';
 
@@ -689,7 +690,7 @@ export const createRazorpayOrder = onCall(
     cors: [
       'http://localhost:4200',
       'http://10.143.157.94:4200',
-      'https://justemplorium.in',
+      'https://justemporium.in',
       'https://www.justemporium.in',
     ],
   },
@@ -1863,3 +1864,80 @@ export const syncOrderStatusFromShipping = onDocumentUpdated(
     }
   },
 );
+
+/** Pull courier status from Shipmozo. syncOrderStatusFromShipping then marks the order delivered. */
+export const pollShipmozoStatus = onSchedule(
+  {
+    schedule: 'every 30 minutes',
+    timeoutSeconds: 540,
+    secrets: [SHIPMOZO_PUBLIC_KEY, SHIPMOZO_PRIVATE_KEY],
+  },
+  async () => {
+    const snapshot = await db
+      .collection('orders')
+      .where('orderStatus', 'in', ['confirmed', 'shipped', 'out_for_delivery'])
+      .get();
+
+    for (const doc of snapshot.docs) {
+      const shipping = doc.data().shipping || {};
+      if (!shipping.awbNumber && !shipping.shipmozoOrderId) continue;
+      try {
+        const status = await getShipmozoShipmentStatus(shipping);
+        if (status && status !== shipping.shippingStatus) {
+          await doc.ref.update({ 'shipping.shippingStatus': status });
+        }
+      } catch (error: any) {
+        console.error('SHIPMOZO_POLL_FAILED', { orderId: doc.id, message: error?.message });
+      }
+    }
+  },
+);
+
+/** One review per product per delivered order. */
+export const submitProductReview = onCall({ region: 'asia-south1' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Please log in first.');
+
+  const { orderId, productId, rating, comment = '' } = request.data || {};
+  if (
+    typeof orderId !== 'string' ||
+    !orderId ||
+    typeof productId !== 'string' ||
+    !productId ||
+    !Number.isInteger(rating) ||
+    rating < 1 ||
+    rating > 5 ||
+    typeof comment !== 'string'
+  ) {
+    throw new HttpsError('invalid-argument', 'Please choose a rating from 1 to 5.');
+  }
+
+  const order = (await db.collection('orders').doc(orderId).get()).data();
+  if (!order || order.userId !== request.auth.uid)
+    throw new HttpsError('permission-denied', 'You cannot review this order.');
+  if (order.orderStatus !== 'delivered')
+    throw new HttpsError('failed-precondition', 'You can review after delivery.');
+  if (!order.items?.some((item: any) => item.productId === productId))
+    throw new HttpsError('invalid-argument', 'Product is not part of this order.');
+
+  try {
+    await db
+      .collection('reviews')
+      .doc(`${orderId}_${productId}`)
+      .create({
+        orderId,
+        productId,
+        userId: request.auth.uid,
+        userName: String(order.address?.fullName || 'Customer')
+          .trim()
+          .split(' ')[0],
+        rating,
+        comment: comment.trim().slice(0, 500),
+        createdAt: FieldValue.serverTimestamp(),
+      });
+  } catch (error: any) {
+    if (error?.code === 6)
+      throw new HttpsError('already-exists', 'You already reviewed this item.');
+    throw error;
+  }
+  return { success: true };
+});
