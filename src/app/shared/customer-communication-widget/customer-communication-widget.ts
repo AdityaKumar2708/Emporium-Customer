@@ -1,5 +1,6 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { ChangeDetectorRef } from '@angular/core';
 
 import {
   CustomerCommunicationService,
@@ -29,15 +30,22 @@ export class CustomerCommunicationWidget implements OnInit, OnDestroy {
     private elementRef: ElementRef<HTMLElement>,
     private communicationService: CustomerCommunicationService,
     private liveChatService: TwilioLiveChatService,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
     this.whatsappSubscription = this.communicationService.whatsappSupport$.subscribe({
-      next: state => this.whatsappSupport = state,
-      error: () => this.whatsappSupport = {
-        status: 'unavailable',
-        displayNumber: '',
-        url: '',
+      next: (state) => {
+        this.whatsappSupport = state;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.whatsappSupport = {
+          status: 'unavailable',
+          displayNumber: '',
+          url: '',
+        };
+        this.cdr.detectChanges();
       },
     });
   }
@@ -57,9 +65,10 @@ export class CustomerCommunicationWidget implements OnInit, OnDestroy {
 
   openLiveChat(): void {
     const result = this.liveChatService.openCustomerChat();
-    this.liveChatMessage = result === 'not-configured'
-      ? 'Twilio Live Chat is not configured yet.'
-      : 'Twilio client and secure token integration are still required.';
+    this.liveChatMessage =
+      result === 'not-configured'
+        ? 'Twilio Live Chat is not configured yet.'
+        : 'Twilio client and secure token integration are still required.';
   }
 
   @HostListener('document:click', ['$event'])
