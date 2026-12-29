@@ -69,6 +69,8 @@ interface SocialLink {
   styleUrl: './dashboard.scss',
 })
 export class Dashboard implements OnInit, OnDestroy {
+  showPrivacyPolicy = false;
+  showCODInformation = false;
   private readonly homepageCategoryOrder = [
     'Flower Bags & Boxes',
     'Ribbons',
@@ -976,6 +978,7 @@ export class Dashboard implements OnInit, OnDestroy {
 
   openTerms(): void {
     this.showTerms = true;
+    console.log('SHOW TERMS:', this.showTerms);
   }
 
   closeTerms(): void {
@@ -984,5 +987,27 @@ export class Dashboard implements OnInit, OnDestroy {
 
   navigateToProduct(product: any): void {
     this.router.navigate(['/product', product.id]);
+  }
+
+  onTermsBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeTerms();
+    }
+  }
+
+  openPrivacyPolicy(): void {
+    this.showPrivacyPolicy = true;
+  }
+
+  closePrivacyPolicy(): void {
+    this.showPrivacyPolicy = false;
+  }
+
+  openCODInformation(): void {
+    this.showCODInformation = true;
+  }
+
+  closeCODInformation(): void {
+    this.showCODInformation = false;
   }
 }

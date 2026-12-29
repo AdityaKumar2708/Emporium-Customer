@@ -1,33 +1,373 @@
-html,
+/* =========================================
+   THE EMPORIUM — GLOBAL PREMIUM THEME
+   ========================================= */
+
+/* Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Lora:wght@400;500;600;700&display=swap');
+
+/* =========================================
+   GLOBAL COLOR VARIABLES
+   ========================================= */
+
+:root {
+  /* Brand Colors */
+  --emporium-white: #FFFFFF;
+  --emporium-teal: #245748;
+  --emporium-sage: #DCE8D5;
+  --emporium-muted-sage: #91A88C;
+  --emporium-grey: #777D78;
+  --emporium-gold: #C5A66A;
+
+  /* Supporting Colors */
+  --emporium-dark-teal: #193E33;
+  --emporium-light-sage: #EEF3EA;
+  --emporium-border: #E4E9E1;
+  --emporium-text: #454B46;
+  --emporium-light-grey: #F8F9F7;
+
+  /* Typography */
+  --font-logo: 'Cormorant Garamond', serif;
+  --font-heading: 'Playfair Display', serif;
+  --font-product: 'Cormorant Garamond', serif;
+  --font-body: 'Lora', serif;
+
+  /* Layout */
+  --emporium-radius: 18px;
+  --emporium-radius-small: 10px;
+
+  /* Shadows */
+  --emporium-shadow: 0 5px 20px rgba(36, 87, 72, 0.08);
+  --emporium-shadow-hover: 0 10px 28px rgba(36, 87, 72, 0.14);
+
+  /* Transitions */
+  --emporium-transition: all 0.3s ease;
+}
+
+/* =========================================
+   GLOBAL RESET
+   ========================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 100px;
+}
+
 body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--emporium-white);
+  color: var(--emporium-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.7;
+  font-weight: 400;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* =========================================
+   TYPOGRAPHY
+   ========================================= */
+
+/* Logo */
+.logo,
+.site-logo,
+.brand-logo,
+.navbar-brand {
+  font-family: var(--font-logo) !important;
+  font-weight: 600;
+  color: var(--emporium-teal);
+}
+
+/* Main Headings */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.section-title,
+.page-title {
+  font-family: var(--font-heading);
+  color: var(--emporium-teal);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Product Titles */
+.product-title,
+.product-name,
+.product-card-title {
+  font-family: var(--font-product);
+  color: var(--emporium-teal);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Descriptions and Body Text */
+p,
+span,
+label,
+input,
+textarea,
+select,
+button,
+a,
+small,
+li {
+  font-family: var(--font-body);
+}
+
+/* Description Text */
+.product-description,
+.description,
+.subtitle,
+.section-description {
+  font-family: var(--font-body);
+  color: var(--emporium-grey);
+  line-height: 1.8;
+}
+
+/* =========================================
+   LINKS
+   ========================================= */
+
+a {
+  color: var(--emporium-teal);
+  text-decoration: none;
+  transition: var(--emporium-transition);
+}
+
+a:hover {
+  color: var(--emporium-dark-teal);
+}
+
+/* =========================================
+   BUTTONS
+   ========================================= */
+
+button,
+.btn {
+  transition: var(--emporium-transition);
+  cursor: pointer;
+}
+
+.btn-primary,
+.primary-btn,
+.add-to-cart-btn {
+  background-color: var(--emporium-muted-sage);
+  color: var(--emporium-white);
+  border: 1px solid var(--emporium-muted-sage);
+  border-radius: var(--emporium-radius-small);
+  padding: 12px 24px;
+}
+
+.btn-primary:hover,
+.primary-btn:hover,
+.add-to-cart-btn:hover {
+  background-color: var(--emporium-teal);
+  border-color: var(--emporium-teal);
+  color: var(--emporium-white);
+}
+
+.btn-outline,
+.btn-secondary {
+  background-color: transparent;
+  color: var(--emporium-teal);
+  border: 1px solid var(--emporium-muted-sage);
+  border-radius: var(--emporium-radius-small);
+  padding: 12px 24px;
+}
+
+.btn-outline:hover,
+.btn-secondary:hover {
+  background-color: var(--emporium-sage);
+  color: var(--emporium-teal);
+}
+
+/* =========================================
+   FORM ELEMENTS
+   ========================================= */
+
+input,
+textarea,
+select {
+  background-color: var(--emporium-white);
+  color: var(--emporium-text);
+  border: 1px solid var(--emporium-border);
+  border-radius: var(--emporium-radius-small);
+  padding: 12px 14px;
+  outline: none;
+  transition: var(--emporium-transition);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--emporium-muted-sage);
+  box-shadow: 0 0 0 3px rgba(145, 168, 140, 0.15);
+}
+
+/* =========================================
+   CARDS
+   ========================================= */
+
+.card,
+.product-card,
+.category-card {
+  border-radius: var(--emporium-radius);
+  transition: var(--emporium-transition);
+}
+
+.product-card {
+  background-color: var(--emporium-sage);
+  border: 1px solid var(--emporium-border);
+  box-shadow: var(--emporium-shadow);
+  overflow: hidden;
+}
+
+.product-card:hover {
+  box-shadow: var(--emporium-shadow-hover);
+  transform: translateY(-3px);
+}
+
+/* =========================================
+   PRICE AND ACCENTS
+   ========================================= */
+
+.product-price,
+.price {
+  color: var(--emporium-teal);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.accent,
+.gold-accent,
+.rating-stars {
+  color: var(--emporium-gold);
+}
+
+/* =========================================
+   SECTION BACKGROUNDS
+   ========================================= */
+
+.section-light {
+  background-color: var(--emporium-white);
+}
+
+.section-sage {
+  background-color: var(--emporium-light-sage);
+}
+
+.section-teal {
+  background-color: var(--emporium-teal);
+  color: var(--emporium-white);
+}
+
+/* =========================================
+   IMAGES
+   ========================================= */
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.product-image {
   width: 100%;
-  min-height: 100%;
-  margin: 0 !important;
-  padding: 0 !important;
-  box-sizing: border-box;
+  object-fit: cover;
+  border-radius: var(--emporium-radius-small);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* =========================================
+   SCROLLBAR
+   ========================================= */
+
+::-webkit-scrollbar {
+  width: 8px;
 }
 
-button.communication-toggle,
+::-webkit-scrollbar-track {
+  background-color: var(--emporium-light-grey);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--emporium-muted-sage);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--emporium-teal);
+}
+
+/* =========================================
+   SELECTION
+   ========================================= */
+
+::selection {
+  background-color: var(--emporium-sage);
+  color: var(--emporium-teal);
+}
+
+/* =========================================
+   COMMUNICATION TOGGLE
+   PRESERVED EXISTING FUNCTIONALITY
+   ========================================= */
+
 .communication-toggle {
-  background-color: #285640 !important;
-  background: #285640 !important;
-  color: #fff !important;
-  border: 1px solid #285640 !important;
-  border-radius: 50% !important;
-  box-shadow: 0 4px 12px rgba(38, 59, 50, 0.22) !important;
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1000;
 }
 
-button.communication-toggle .chat-icon {
-  color: #fff !important;
-  fill: #fff !important;
+/* =========================================
+   RESPONSIVE GLOBAL STYLES
+   ========================================= */
+
+@media screen and (max-width: 768px) {
+  body {
+    font-size: 14px;
+  }
+
+  h1 {
+    font-size: 32px;
+  }
+
+  h2 {
+    font-size: 26px;
+  }
+
+  h3 {
+    font-size: 22px;
+  }
+
+  .btn-primary,
+  .primary-btn,
+  .add-to-cart-btn {
+    padding: 11px 20px;
+  }
 }
 
-button.communication-toggle:hover {
-  background-color: #214832 !important;
+@media screen and (max-width: 480px) {
+  body {
+    font-size: 13px;
+  }
+
+  h1 {
+    font-size: 28px;
+  }
+
+  h2 {
+    font-size: 24px;
+  }
+
+  h3 {
+    font-size: 20px;
+  }
 }

@@ -2285,13 +2285,6 @@ a {
   cursor: pointer;
 }
 
-.noor-gallery-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform .4s;
-}
-
 .noor-gallery-item:hover img {
   transform: scale(1.04);
 }
@@ -2308,14 +2301,62 @@ a {
   font-size: 13px;
 }
 
-.noor-gallery-placeholder {
-  grid-column: 1/-1;
-  min-height: 250px;
-  background: #f4efeb;
+.noor-gallery-item img {
+  width: 100%;
+  height: 320px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+
+.noor-gallery-grid {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
   display: grid;
-  place-content: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.noor-gallery-placeholder {
+  grid-column: 1 / -1;
+  min-height: 240px;
+  padding: 40px 24px;
+  background: linear-gradient(135deg, #f5f7f2, #e4ecdf);
+  border: 1px solid rgba(36, 87, 72, 0.12);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  color: #75505b;
+  color: #245748;
+  gap: 14px;
+  box-shadow: 0 8px 24px rgba(36, 87, 72, 0.06);
+}
+
+.noor-gallery-placeholder span {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: #91a88c;
+}
+
+.noor-gallery-placeholder p {
+  font-family: 'Lora', serif;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #777d78;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .noor-gallery-placeholder {
+    padding: 35px 18px;
+  }
+
+  .noor-gallery-placeholder p {
+    font-size: 14px;
+  }
 }
 
 .emporium-contact-strip {
@@ -5886,4 +5927,808 @@ a {
     padding: 48px 16px;
     text-align: center;
   }
+}
+
+/* =========================================================
+   THE EMPORIUM — FINAL CLIENT DESIGN OVERRIDES
+   Fonts, premium sage/teal palette, responsive product cards
+   Existing Angular/Firebase markup and behavior are preserved.
+========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Lora:wght@400;500;600;700&display=swap');
+
+:host,
+.emporium-home {
+  --emp-white: #ffffff;
+  --emp-teal: #245748;
+  --emp-teal-dark: #193f34;
+  --emp-sage-card: #dce8d5;
+  --emp-sage: #91a88c;
+  --emp-sage-light: #f3f6f0;
+  --emp-grey: #777d78;
+  --emp-grey-light: #eef0ec;
+  --emp-gold: #c5a66a;
+  --emp-border: #e5eae1;
+
+  font-family: 'Lora', Georgia, serif;
+  color: var(--emp-grey);
+  background: var(--emp-white);
+}
+
+.emporium-home,
+.emporium-home * {
+  box-sizing: border-box;
+}
+
+.emporium-home h1,
+.emporium-home h2,
+.emporium-home h3,
+.emporium-home .brand-logo,
+.emporium-home .floating-brand strong,
+.emporium-home .footer-brand h2,
+.emporium-home .collection-info h3,
+.emporium-home .product-info h3,
+.emporium-home .emporium-product-info h3,
+.emporium-home .product-card-category,
+.emporium-home .section-heading h2,
+.emporium-home .effect-copy h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: var(--emp-teal);
+  font-weight: 500;
+}
+
+.emporium-home p,
+.emporium-home a,
+.emporium-home button,
+.emporium-home input,
+.emporium-home textarea,
+.emporium-home label,
+.emporium-home small {
+  font-family: 'Lora', Georgia, serif;
+}
+
+.emporium-home .brand-logo h1,
+.emporium-home .floating-brand strong,
+.emporium-home .footer-brand h2 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: 2px;
+}
+
+.emporium-home .announcement-bar {
+  background: var(--emp-teal);
+  color: #fff;
+}
+
+.emporium-home .floating-topbar {
+  border-color: rgba(36, 87, 72, .12);
+  box-shadow: 0 8px 28px rgba(36, 87, 72, .08);
+}
+
+.emporium-home .side-navigation {
+  background: #fff;
+  border-color: var(--emp-border);
+}
+
+.emporium-home .side-nav-link {
+  color: #52645a;
+}
+
+.emporium-home .side-nav-link:hover,
+.emporium-home .side-nav-link.active {
+  background: var(--emp-sage-light);
+  color: var(--emp-teal);
+}
+
+.emporium-home .hero-section {
+  background: var(--emp-sage-light);
+}
+
+.emporium-home .section-heading>span,
+.emporium-home .hero-content .hero-subtitle {
+  color: var(--emp-sage);
+}
+
+.emporium-home .section-heading p,
+.emporium-home .hero-content p {
+  color: var(--emp-grey);
+}
+
+.emporium-home .primary-button,
+.emporium-home .hero-shop-link {
+  background: var(--emp-teal);
+  color: #fff;
+  border-color: var(--emp-teal);
+  border-radius: 30px;
+}
+
+.emporium-home .primary-button:hover,
+.emporium-home .hero-shop-link:hover {
+  background: var(--emp-teal-dark);
+  color: #fff;
+}
+
+.emporium-home .collections-section,
+.emporium-home .category-section {
+  background: #fff;
+}
+
+.emporium-home .collection-card {
+  background: var(--emp-sage-light);
+  border-color: var(--emp-border);
+}
+
+.emporium-home .collection-info h3 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(22px, 2vw, 30px);
+}
+
+.emporium-home .collection-info p {
+  color: var(--emp-grey);
+}
+
+.emporium-home .collection-info a {
+  color: var(--emp-teal);
+  border-color: var(--emp-gold);
+}
+
+/* Product cards: 2 columns on desktop and mobile, with responsive spacing */
+.emporium-home .products-section,
+.emporium-home .feature-products-section {
+  background: #fff;
+}
+
+.emporium-home .product-grid,
+.emporium-home .emporium-product-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: clamp(12px, 2vw, 24px) !important;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.emporium-home .product-card,
+.emporium-home .emporium-product-card,
+.emporium-home .fixed-category-product-card {
+  min-width: 0;
+  background: var(--emp-sage-card);
+  border: 1px solid #d1dfcc;
+  border-radius: 16px;
+  padding: 10px;
+  overflow: hidden;
+  box-shadow: 0 5px 16px rgba(36, 87, 72, .07);
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+
+.emporium-home .product-card:hover,
+.emporium-home .emporium-product-card:hover,
+.emporium-home .fixed-category-product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(36, 87, 72, .12);
+}
+
+.emporium-home .product-image,
+.emporium-home .emporium-product-image,
+.emporium-home .fixed-category-product-card .emporium-product-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / .88;
+  min-height: 0;
+  margin: 0 0 10px;
+  overflow: hidden;
+  background: #f4f5f1;
+  border-radius: 12px;
+}
+
+.emporium-home .product-image img,
+.emporium-home .emporium-product-image img,
+.emporium-home .fixed-category-product-card .emporium-product-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.emporium-home .product-info,
+.emporium-home .emporium-product-info {
+  padding: 5px 3px 3px;
+  text-align: center;
+}
+
+.emporium-home .product-info .product-category,
+.emporium-home .product-card-category {
+  color: #607765;
+  font-size: 10px;
+  letter-spacing: .7px;
+}
+
+.emporium-home .product-info h3,
+.emporium-home .emporium-product-info h3 {
+  color: var(--emp-teal);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(15px, 1.7vw, 21px);
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 7px 0;
+  min-height: 0;
+}
+
+.emporium-home .product-rating,
+.emporium-home .rating-stars {
+  color: var(--emp-gold);
+}
+
+.emporium-home .rating-label,
+.emporium-home .product-info .rating-label {
+  color: #68796a;
+  font-size: 9px;
+}
+
+.emporium-home .product-info p,
+.emporium-home .product-price,
+.emporium-home .fixed-product-price {
+  color: var(--emp-teal);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.emporium-home .product-view-button,
+.emporium-home .product-info button,
+.emporium-home .product-quantity-control {
+  background: var(--emp-sage);
+  color: #fff;
+  border: 0;
+  border-radius: 9px;
+}
+
+.emporium-home .product-view-button,
+.emporium-home .product-info button {
+  width: 100%;
+  min-height: 36px;
+  padding: 9px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.emporium-home .product-view-button:hover,
+.emporium-home .product-info button:hover {
+  background: var(--emp-teal);
+}
+
+.emporium-home .product-quantity-control {
+  width: 100%;
+  min-height: 36px;
+  margin-top: auto;
+}
+
+.emporium-home .new-arrival-label {
+  background: var(--emp-teal);
+  color: #fff !important;
+  border-radius: 20px;
+}
+
+.emporium-home .category-banner {
+  background: var(--emp-sage-light);
+}
+
+.emporium-home .category-banner h3 {
+  color: var(--emp-teal);
+}
+
+.emporium-home .category-banner a {
+  background: var(--emp-sage);
+  color: #fff;
+  border-radius: 30px;
+}
+
+.emporium-home .about-section {
+  background: var(--emp-sage-light);
+}
+
+.emporium-home .about-section h2 {
+  color: var(--emp-teal);
+}
+
+.emporium-home .about-section p {
+  color: var(--emp-grey);
+}
+
+.emporium-home .main-footer {
+  background: var(--emp-teal);
+}
+
+.emporium-home .communication-toggle {
+  background: var(--emp-teal) !important;
+  border-color: var(--emp-teal) !important;
+}
+
+/* Product list remains two-up on tablet and phone */
+@media (max-width: 900px) {
+
+  .emporium-home .product-grid,
+  .emporium-home .emporium-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .emporium-home .product-grid,
+  .emporium-home .emporium-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .emporium-home .product-card,
+  .emporium-home .emporium-product-card,
+  .emporium-home .fixed-category-product-card {
+    padding: 7px;
+    border-radius: 12px;
+  }
+
+  .emporium-home .product-image,
+  .emporium-home .emporium-product-image,
+  .emporium-home .fixed-category-product-card .emporium-product-image {
+    aspect-ratio: 1 / .9;
+    border-radius: 9px;
+  }
+
+  .emporium-home .product-info h3,
+  .emporium-home .emporium-product-info h3 {
+    font-size: 15px;
+  }
+
+  .emporium-home .product-info button,
+  .emporium-home .product-view-button {
+    min-height: 32px;
+    padding: 7px 4px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 350px) {
+
+  .emporium-home .product-info h3,
+  .emporium-home .emporium-product-info h3 {
+    font-size: 13px;
+  }
+
+  .emporium-home .product-info button,
+  .emporium-home .product-view-button {
+    font-size: 9px;
+  }
+}
+
+.noor-gallery-empty {
+  display: none;
+}
+
+/* Noor Gallery Alignment Fix */
+.noor-gallery-section {
+  width: 100%;
+  max-width: 1050px;
+  margin: 50px auto;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+.noor-gallery-section .section-heading {
+  text-align: center;
+  margin: 0 auto 30px;
+}
+
+.noor-gallery-placeholder {
+  grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 180px;
+  padding: 35px 24px;
+  margin: 0 auto;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f5f7f2, #e4ecdf);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.noor-gallery-placeholder span,
+.noor-gallery-placeholder p {
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.noor-gallery-section>.text-link {
+  display: table;
+  margin: 28px auto 0;
+}
+
+@media (max-width: 600px) {
+  .noor-gallery-section {
+    padding: 0 16px;
+  }
+
+  .noor-gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .noor-gallery-placeholder {
+    min-height: 150px;
+    padding: 28px 18px;
+  }
+}
+
+/* ================= CONTACT DETAILS POPUP ================= */
+
+.contact-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(25, 35, 30, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: contactBackdropIn 0.25s ease;
+}
+
+.contact-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding: 48px 38px 35px;
+  background: #fffdf9;
+  border: 1px solid rgba(197, 166, 106, 0.35);
+  border-radius: 22px;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.22);
+  text-align: center;
+  animation: contactModalIn 0.3s ease;
+}
+
+.contact-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e6e9e2;
+  border-radius: 50%;
+  background: #f4f6f0;
+  color: #245748;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.contact-modal-close:hover {
+  background: #245748;
+  color: #ffffff;
+  transform: rotate(90deg);
+}
+
+.contact-modal-subtitle {
+  display: block;
+  margin-bottom: 12px;
+  color: #a58b59;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.contact-modal h2 {
+  margin: 0;
+  color: #245748;
+  font-family: 'Playfair Display', serif;
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.contact-modal-divider {
+  margin: 16px 0;
+  color: #c5a66a;
+  font-size: 18px;
+}
+
+.contact-modal-description {
+  max-width: 320px;
+  margin: 0 auto 30px;
+  color: #777d78;
+  font-family: 'Lora', serif;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.contact-modal-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 30px;
+  text-align: left;
+}
+
+.contact-modal-item {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding: 18px;
+  background: #edf2e9;
+  border: 1px solid #e1e9dc;
+  border-radius: 13px;
+  transition: all 0.25s ease;
+}
+
+.contact-modal-item:hover {
+  border-color: #c5a66a;
+  background: #e5eddf;
+  transform: translateY(-2px);
+}
+
+.contact-modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #245748;
+  color: #ffffff;
+  font-size: 21px;
+}
+
+.contact-modal-item small {
+  display: block;
+  margin-bottom: 6px;
+  color: #777d78;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.contact-modal-item a {
+  color: #245748;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
+}
+
+.contact-modal-item a:hover {
+  color: #a58b59;
+  text-decoration: underline;
+}
+
+.contact-modal-done {
+  width: 100%;
+  padding: 15px 24px;
+  border: 1px solid #245748;
+  border-radius: 30px;
+  background: #245748;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.contact-modal-done:hover {
+  background: #ffffff;
+  color: #245748;
+  box-shadow: 0 5px 18px rgba(36, 87, 72, 0.12);
+}
+
+/* ================= POPUP ANIMATIONS ================= */
+
+@keyframes contactBackdropIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes contactModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ================= MOBILE RESPONSIVE ================= */
+
+@media (max-width: 480px) {
+  .contact-modal-backdrop {
+    padding: 16px;
+  }
+
+  .contact-modal {
+    max-width: 100%;
+    padding: 42px 22px 26px;
+    border-radius: 18px;
+  }
+
+  .contact-modal h2 {
+    font-size: 30px;
+  }
+
+  .contact-modal-description {
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+
+  .contact-modal-item {
+    padding: 14px;
+    gap: 13px;
+  }
+
+  .contact-modal-icon {
+    width: 39px;
+    height: 39px;
+    font-size: 18px;
+  }
+
+  .contact-modal-item a {
+    font-size: 12px;
+  }
+
+  .contact-modal-done {
+    padding: 13px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .contact-modal-backdrop,
+  .contact-modal,
+  .contact-modal-item,
+  .contact-modal-close,
+  .contact-modal-done {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* TERMS & CONDITIONS POPUP */
+
+.terms-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: rgba(30, 40, 35, 0.65);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.terms-modal {
+  position: relative;
+  width: 100%;
+  max-width: 650px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: #fffdf9;
+  border-radius: 20px;
+  padding: 40px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  border: 1px solid #e5dfd0;
+}
+
+.terms-modal-close {
+  position: absolute;
+  top: 15px;
+  right: 18px;
+  width: 35px;
+  height: 35px;
+  border: none;
+  border-radius: 50%;
+  background: #edf2e9;
+  color: #245748;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.terms-modal-subtitle {
+  display: block;
+  text-align: center;
+  color: #a58b59;
+  font-size: 11px;
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+}
+
+.terms-modal h2 {
+  text-align: center;
+  color: #245748;
+  font-family: 'Playfair Display', serif;
+  font-size: 32px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.terms-modal-divider {
+  text-align: center;
+  color: #c5a66a;
+  margin: 18px 0 25px;
+}
+
+.terms-modal-content section {
+  padding: 0 0 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e8e8df;
+}
+
+.terms-modal-content h3 {
+  color: #245748;
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 500;
+  margin: 0 0 10px;
+}
+
+.terms-modal-content p {
+  color: #777d78;
+  font-family: 'Lora', serif;
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 0;
+}
+
+.terms-modal-thankyou {
+  text-align: center;
+  background: #edf2e9;
+  color: #245748;
+  padding: 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  margin-top: 25px;
+}
+
+@media (max-width: 600px) {
+  .terms-modal {
+    padding: 35px 22px 25px;
+    max-height: 88vh;
+  }
+
+  .terms-modal h2 {
+    font-size: 27px;
+  }
+
+  .terms-modal-content h3 {
+    font-size: 18px;
+  }
+
+  .terms-modal-content p {
+    font-size: 12px;
+  }
+}
+
+.terms-modal,
+.terms-modal-backdrop {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.terms-modal::-webkit-scrollbar,
+.terms-modal-backdrop::-webkit-scrollbar {
+  display: none;
 }

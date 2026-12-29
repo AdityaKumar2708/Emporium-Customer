@@ -319,9 +319,7 @@
           <span>{{ product.name }}</span>
         </button>
         } @empty {
-        <div class="noor-gallery-placeholder"><span>NOOR GALLERY</span>
-          <p>Beautiful handmade creations, coming together in one place.</p>
-        </div>
+        <div class="noor-gallery-empty"></div>
         }
       </div>
       <a class="text-link" routerLink="/noor-gallery">
@@ -330,31 +328,62 @@
     </section>
 
     <section class="ef-cards" id="contact-information">
-      <button type="button" class="ef-card" (click)="openContactModal()">
-        <span class="ef-icon"><svg viewBox="0 0 24 24">
-            <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3zM19 19c0 2-3 2.5-6 2.5" />
-          </svg></span>
-        <span class="ef-text"><strong>Customer Support</strong><small>We're here to help with your
-            enquiries</small></span>
-        <span class="ef-arrow" aria-hidden="true">›</span>
-      </button>
-      <button type="button" class="ef-card" (click)="openContactModal()">
-        <span class="ef-icon"><svg viewBox="0 0 24 24">
-            <path d="M3 6h18v12H3zM3 7l9 7 9-7" />
-          </svg></span>
-        <span class="ef-text"><strong>Send Us a Message</strong><small>Product, bulk and custom order
-            enquiries</small></span>
-        <span class="ef-arrow" aria-hidden="true">›</span>
-      </button>
-      <button type="button" class="ef-card" (click)="openContactModal()">
-        <span class="ef-icon"><svg viewBox="0 0 24 24">
-            <path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4 8 10l4 11 4-11-1-6" />
-          </svg></span>
-        <span class="ef-text"><strong>Bulk Enquiries</strong><small>Connect with us for bulk requirements</small></span>
-        <span class="ef-arrow" aria-hidden="true">›</span>
-      </button>
-    </section>
 
+      <!-- Customer Support -->
+      <button type="button" class="ef-card" (click)="openContactModal($event)"
+        aria-label="Open customer support contact details">
+
+        <span class="ef-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3zM19 19c0 2-3 2.5-6 2.5" />
+          </svg>
+        </span>
+
+        <span class="ef-text">
+          <strong>Customer Support</strong>
+          <small>We're here to help with your enquiries</small>
+        </span>
+
+        <span class="ef-arrow" aria-hidden="true">›</span>
+      </button>
+
+      <!-- Send Us a Message -->
+      <button type="button" class="ef-card" (click)="openContactModal($event)"
+        aria-label="View contact details to send us a message">
+
+        <span class="ef-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 6h18v12H3zM3 7l9 7 9-7" />
+          </svg>
+        </span>
+
+        <span class="ef-text">
+          <strong>Send Us a Message</strong>
+          <small>Product, bulk and custom order enquiries</small>
+        </span>
+
+        <span class="ef-arrow" aria-hidden="true">›</span>
+      </button>
+
+      <!-- Bulk Enquiries -->
+      <button type="button" class="ef-card" (click)="openContactModal($event)"
+        aria-label="View contact details for bulk enquiries">
+
+        <span class="ef-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4 8 10l4 11 4-11-1-6" />
+          </svg>
+        </span>
+
+        <span class="ef-text">
+          <strong>Bulk Enquiries</strong>
+          <small>Connect with us for bulk requirements</small>
+        </span>
+
+        <span class="ef-arrow" aria-hidden="true">›</span>
+      </button>
+
+    </section>
     <section class="cod-note">
       <h3>COD Policy</h3>
       <strong>Want Cash on Delivery?</strong>
@@ -378,11 +407,15 @@
             <h3 class="ef-title">INFORMATION</h3>
             <a href="javascript:void(0)" (click)="openContactModal()">Contact Us</a>
             <a routerLink="/collections">Shop</a>
-            <a href="javascript:void(0)" (click)="openTerms()">Terms &amp; Conditions</a>
+            <a href="javascript:void(0)" (click)="openTerms()">
+              Terms &amp; Conditions
+            </a>
+
+            <a href="javascript:void(0)" (click)="openCODInformation()">COD Information</a>
           </nav>
           <nav class="ef-links">
             <h3 class="ef-title">CUSTOMER SERVICE</h3>
-            <a href="javascript:void(0)" (click)="openContactModal()">Contact Support</a>
+            <a href="javascript:void(0)" (click)="openPrivacyPolicy()">Privacy Policy</a>
             <a routerLink="/orders">Track Order</a>
             <a href="javascript:void(0)" (click)="openShippingPolicy()">Shipping Information</a>
             <a href="javascript:void(0)" (click)="openReturnPolicy()">Returns &amp; Refunds</a>
@@ -414,3 +447,328 @@
     </footer>
   </main>
 </div>
+
+<!-- ADMIN CONTACT DETAILS POPUP -->
+@if (isContactModalOpen) {
+<div class="contact-modal-backdrop" (click)="onContactModalBackdropClick($event)">
+
+  <div class="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
+
+    <button type="button" class="contact-modal-close" aria-label="Close popup" (click)="closeContactModal()">
+      &times;
+    </button>
+
+    <span class="contact-modal-subtitle">THE EMPORIUM</span>
+
+    <h2 id="contact-modal-title">Contact Us</h2>
+
+    <div class="contact-modal-divider">✦</div>
+
+    <p class="contact-modal-description">
+      We're here to assist you. Reach out to us for any queries or assistance.
+    </p>
+
+    <div class="contact-modal-details">
+
+      <div class="contact-modal-item">
+        <span class="contact-modal-icon">✉</span>
+        <div>
+          <small>Email</small>
+          <a href="mailto:orignalsammyy@gmail.com">
+            orignalsammyy@gmail.com
+          </a>
+        </div>
+      </div>
+
+      <div class="contact-modal-item">
+        <span class="contact-modal-icon">☎</span>
+        <div>
+          <small>Phone / WhatsApp</small>
+          <a href="https://wa.me/918329212364" target="_blank" rel="noopener noreferrer">
+            +91 83292 12364
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+    <button type="button" class="contact-modal-done" (click)="closeContactModal()">
+      Close
+    </button>
+
+  </div>
+</div>
+}
+<!-- TERMS & CONDITIONS POPUP -->
+
+@if (showTerms) {
+<div class="terms-modal-backdrop">
+
+  <div class="terms-modal" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+
+    <button type="button" class="terms-modal-close" aria-label="Close popup" (click)="closeTerms()">
+      &times;
+    </button>
+
+    <span class="terms-modal-subtitle">THE EMPORIUM</span>
+
+    <h2 id="terms-title">Terms &amp; Conditions</h2>
+
+    <div class="terms-modal-divider">✦</div>
+
+    <div class="terms-modal-content">
+
+      <section>
+        <h3>6. Intellectual Property</h3>
+        <p>
+          All website content, photographs, designs, logos and branding belong
+          to THE EMPORIUM or their respective owners. Reproduction without
+          permission is prohibited.
+        </p>
+      </section>
+
+      <section>
+        <h3>7. Privacy</h3>
+        <p>
+          Customer information is used only for order processing, communication
+          and delivery, in accordance with our Privacy Policy.
+        </p>
+      </section>
+
+      <section>
+        <h3>8. Changes to Terms</h3>
+        <p>
+          THE EMPORIUM reserves the right to update these terms whenever
+          necessary. Updated terms will be published on this website.
+        </p>
+      </section>
+
+      <section>
+        <h3>9. Contact Us</h3>
+        <p>
+          For questions or assistance regarding these terms, please contact
+          us through our official website contact details.
+        </p>
+      </section>
+
+    </div>
+
+    <p class="terms-modal-thankyou">
+      Thank you for choosing THE EMPORIUM. 🤍
+    </p>
+
+  </div>
+</div>
+}
+
+<!-- SHIPPING INFORMATION POPUP -->
+
+@if (showShippingPolicy) {
+<div class="terms-modal-backdrop">
+
+  <div class="terms-modal" role="dialog" aria-modal="true" aria-labelledby="shipping-title">
+
+    <button type="button" class="terms-modal-close" aria-label="Close popup" (click)="closeShippingPolicy()">
+      &times;
+    </button>
+
+    <span class="terms-modal-subtitle">THE EMPORIUM</span>
+
+    <h2 id="shipping-title">Shipping Information</h2>
+
+    <div class="terms-modal-divider">✦</div>
+
+    <div class="terms-modal-content">
+
+      <section>
+        <h3>Prepaid Orders</h3>
+        <p>
+          ₹150 shipping charge applies to all prepaid orders.
+        </p>
+      </section>
+
+      <section>
+        <h3>Cash on Delivery (COD)</h3>
+        <p>
+          ₹180 shipping charge applies to COD orders, along with a
+          ₹200 non-refundable security deposit required for order confirmation.
+        </p>
+      </section>
+
+      <section>
+        <h3>Order Dispatch</h3>
+        <p>
+          Orders are dispatched after payment confirmation.
+        </p>
+      </section>
+
+      <section>
+        <h3>Delivery Time</h3>
+        <p>
+          Delivery time depends on the customer's location and courier service.
+        </p>
+      </section>
+
+      <section>
+        <h3>Order Tracking</h3>
+        <p>
+          Tracking details will be shared once the order is dispatched.
+        </p>
+      </section>
+
+      <section>
+        <h3>Delivery Details</h3>
+        <p>
+          Customers must provide accurate delivery details to ensure
+          successful delivery of their orders.
+        </p>
+      </section>
+
+    </div>
+
+    <p class="terms-modal-thankyou">
+      Thank you for shopping with THE EMPORIUM. 🤍
+    </p>
+
+  </div>
+</div>
+}
+
+<!-- RETURNS & REFUNDS POPUP -->
+
+@if (showReturnPolicy) {
+<div class="terms-modal-backdrop">
+
+  <div class="terms-modal" role="dialog" aria-modal="true" aria-labelledby="returns-title">
+
+    <button type="button" class="terms-modal-close" aria-label="Close popup" (click)="closeReturnPolicy()">
+      &times;
+    </button>
+
+    <span class="terms-modal-subtitle">THE EMPORIUM</span>
+
+    <h2 id="returns-title">Returns &amp; Refunds</h2>
+
+    <div class="terms-modal-divider">✦</div>
+
+    <div class="terms-modal-content">
+
+      <section>
+        <h3>1. Returns & Exchanges</h3>
+        <p>
+          Returns and exchanges are subject to our Return &amp; Refund Policy.
+        </p>
+      </section>
+
+      <section>
+        <h3>2. Damaged or Incorrect Products</h3>
+        <p>
+          Damaged or incorrect products must be reported with clear
+          photographs within 48 hours of delivery.
+        </p>
+      </section>
+
+      <section>
+        <h3>3. Customised & Personalised Products</h3>
+        <p>
+          Customised and personalised products may not be eligible for
+          returns unless damaged or incorrectly delivered.
+        </p>
+      </section>
+
+    </div>
+
+    <p class="terms-modal-thankyou">
+      Thank you for shopping with THE EMPORIUM. 🤍
+    </p>
+
+  </div>
+</div>
+}
+
+<!-- PRIVACY POLICY POPUP -->
+
+@if (showPrivacyPolicy) {
+<div class="terms-modal-backdrop">
+
+  <div class="terms-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+
+    <button type="button" class="terms-modal-close" aria-label="Close popup" (click)="closePrivacyPolicy()">
+      &times;
+    </button>
+
+    <span class="terms-modal-subtitle">THE EMPORIUM</span>
+
+    <h2 id="privacy-title">Privacy Policy</h2>
+
+    <div class="terms-modal-divider">✦</div>
+
+    <div class="terms-modal-content">
+
+      <section>
+        <h3>Customer Information</h3>
+        <p>
+          Customer information is used only for order processing,
+          communication and delivery, in accordance with our Privacy Policy.
+        </p>
+      </section>
+
+    </div>
+
+    <p class="terms-modal-thankyou">
+      Your privacy matters to THE EMPORIUM. 🤍
+    </p>
+
+  </div>
+</div>
+}
+
+<!-- COD INFORMATION POPUP -->
+
+@if (showCODInformation) {
+<div class="terms-modal-backdrop">
+
+  <div class="terms-modal" role="dialog" aria-modal="true" aria-labelledby="cod-title">
+
+    <button type="button" class="terms-modal-close" aria-label="Close popup" (click)="closeCODInformation()">
+      &times;
+    </button>
+
+    <span class="terms-modal-subtitle">THE EMPORIUM</span>
+
+    <h2 id="cod-title">Cash on Delivery Information</h2>
+
+    <div class="terms-modal-divider">✦</div>
+
+    <div class="terms-modal-content">
+
+      <section>
+        <h3>COD Shipping Charges</h3>
+        <p>
+          A shipping charge of ₹180 applies to all Cash on Delivery orders.
+        </p>
+      </section>
+
+      <section>
+        <h3>Security Deposit</h3>
+        <p>
+          A ₹200 non-refundable security deposit is required for COD order confirmation.
+        </p>
+      </section>
+
+      <section>
+        <h3>Order Confirmation</h3>
+        <p>
+          COD orders are dispatched after payment confirmation of the required security deposit.
+        </p>
+      </section>
+
+    </div>
+
+    <p class="terms-modal-thankyou">
+      Thank you for shopping with THE EMPORIUM. 🤍
+    </p>
+
+  </div>
+</div>
+}
